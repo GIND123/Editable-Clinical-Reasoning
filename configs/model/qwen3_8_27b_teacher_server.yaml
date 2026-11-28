@@ -1,0 +1,18 @@
+# Local teacher served by vLLM on this host (never a hosted API for credentialed text).
+# Qwen3.8-27B is Apache-2.0, so its outputs may be used to train publicly released weights.
+# Start: vllm serve Qwen/Qwen3.8-27B-FP8 --served-model-name teacher --host 127.0.0.1 --port 8011
+teacher:
+  backend: vllm_local
+  model:
+    name_or_path: Qwen/Qwen3.8-27B-FP8
+    revision: c3a462cc3d38cf351f3b26cbd763469eeb74ef81
+  server:
+    endpoint: http://127.0.0.1:8011/v1
+    model: teacher
+    temperature: 0.2
+    retry_temperature: 0.7
+    top_p: 0.8
+    top_k: 20
+    max_tokens: 6144
+    enable_thinking: false
+    concurrency: 40

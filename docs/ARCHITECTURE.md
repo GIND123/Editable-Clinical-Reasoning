@@ -36,6 +36,7 @@ The implementation is `pipeline.ClinBlueprint`.
 3. **Premise cascade.** A rationale holds only if every premise exists with the polarity it expects. Invalid rationales are pruned to a fixed point. *This is how edits propagate.*
 4. **Support.** A diagnosis with no supporting rationale is flagged (warning; the readout gives it only its prior).
 5. **Must-not-miss.** For each active category, missing clinician-listed items are inserted as `not_addressed`.
+6. **Must-not-miss exclusions** (`calibrate_mnm_exclusions`, after the readout; on by default in the public evaluation). An item stays `excluded` only if a refuting rationale of strength ≥ 0.9 outweighs every supporting one and the readout's net evidence for the diagnosis is negative. Otherwise it becomes `open`, as a clinician keeps a dangerous alternative open until it is decisively ruled out. Must-not-miss status does not enter the readout, so the check changes no ranking (audit A4).
 
 ## 3. Readouts: the bottleneck-strength spectrum
 
@@ -100,7 +101,7 @@ Two design rules:
   1. Choose ≤ 3 KG categories.
   2. Emit the JSON graph with the chosen trees (+ premises) in the prompt.
   - Training uses gold + 2 distractor categories, so the format matches inference.
-  - Output order is *evidence first* (observations → rationales → diagnoses).
+  - Output order follows the clinician's work-up (prompt v3): observations → diagnoses (the differential) → rationales (evidence for and against each listed diagnosis) → must-not-miss. The readout still computes the ranking from the rationales. v2 put rationales before diagnoses; the drafter then wrote rationales for diagnoses it never listed and looped under greedy decoding (audit A4). Arrays are bounded (`schema/serialize.GRAPH_BOUNDS`) above the largest training graph.
   - Optional constrained decoding (lm-format-enforcer); parse retries with temperature.
 - **Verbaliser** (`models/verbalizer.py`):
   - Conditioned on the serialised graph + readout only.

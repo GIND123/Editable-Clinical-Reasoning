@@ -1,0 +1,31 @@
+# Held-out evaluation of the public model (clinblueprint evaluate-public --set phase=draft|judge|report).
+# Student server:  scripts/serve_student.sh  (Qwen3-4B + LoRA, port 8012)
+# Judge server:    scripts/serve_teacher.sh  (Qwen3.8-27B, port 8011)
+output_dir: outputs/eval/public_v0_1
+test_sets:
+  mcr_test: data/processed/available/medcasereasoning.test.records.jsonl
+  pmc_cr_temporal: data/processed/public/pmc_cr.temporal_test.records.jsonl
+systems:
+  clinblueprint:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
+  base_graph:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
+  base_cot:
+    kind: cot
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 96}
+judge:
+  server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
+           enable_thinking: false, concurrency: 64}
+paired_reference: base_graph
+# Must-not-miss check after the readout, for every graph system (checks.hard_checks.calibrate_mnm_exclusions):
+# "excluded" needs a refutation >= 0.9 that outweighs any support, and net evidence against it in the readout;
+# otherwise "open".
+# Changes must-not-miss status only, never the ranking (audit A4, attempt 3). Remove to score raw drafts.
+mnm_exclusion_min_strength: 0.9
+leak_verdicts:                   # LLM leak judge verdicts: excluded from the "leak-free" subset
+  - data/interim/leak/medcasereasoning_test.leak.jsonl

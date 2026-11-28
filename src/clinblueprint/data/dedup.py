@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from typing import Dict, Iterable, List, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Sequence, Set, Tuple
 
 from clinblueprint.data.records import CaseRecord
 
@@ -43,11 +43,36 @@ def _shingles(text: str, k: int = 8) -> Set[str]:
     return {t[i:i + k] for i in range(max(1, len(t) - k + 1))}
 
 
+_PERM_CACHE: Dict[int, Tuple[Any, Any]] = {}
+
+
+def _perms(n: int):
+    import numpy as np
+
+    if n not in _PERM_CACHE:
+        rng = np.random.default_rng(20240511)
+        a = rng.integers(1, 2**63 - 1, size=n, dtype=np.uint64) | np.uint64(1)  # odd multipliers
+        b = rng.integers(0, 2**63 - 1, size=n, dtype=np.uint64)
+        _PERM_CACHE[n] = (a, b)
+    return _PERM_CACHE[n]
+
+
 def _sig(sh: Set[str], n: int = 64) -> Tuple[int, ...]:
-    return tuple(
-        min(int.from_bytes(hashlib.blake2b(f"{i}:{s}".encode(), digest_size=8).digest(), "big") for s in sh)
-        for i in range(n)
-    )
+    """MinHash signature: one 64-bit hash per shingle, n multiply-add permutations (vectorised).
+
+    Wrap-around uint64 arithmetic gives a standard multiply-shift hash family; signatures are
+    deterministic across runs. ~1000x faster than hashing every shingle n times in Python.
+    """
+    import numpy as np
+
+    if not sh:
+        return tuple([0] * n)
+    h = np.fromiter((int.from_bytes(hashlib.blake2b(x.encode(), digest_size=8).digest(), "big") for x in sh),
+                    dtype=np.uint64, count=len(sh))
+    a, b = _perms(n)
+    with np.errstate(over="ignore"):
+        hv = h[:, None] * a[None, :] + b[None, :]
+    return tuple(int(v) for v in (hv >> np.uint64(16)).min(axis=0))
 
 
 def near_duplicates(a: Sequence[CaseRecord], b: Sequence[CaseRecord], threshold: float = 0.8,

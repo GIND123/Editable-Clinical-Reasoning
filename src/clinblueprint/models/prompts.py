@@ -7,16 +7,24 @@ from typing import Dict, List, Optional, Sequence
 
 from clinblueprint.schema.serialize import DRAFTER_JSON_SCHEMA
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v3"
+# v3 (2026-11-28, audit A4): the drafter lists the differential before the rationales (findings ->
+# differential -> evidence for and against each listed diagnosis -> must-not-miss), and "excluded" is
+# reserved for a dangerous diagnosis that a finding in the note rules out decisively. The teacher prompt
+# is unchanged from v2 (it already listed diagnoses before rationales).
+# v2 (2026-11-28, clinical-alignment audit A1, docs/CLINICAL_ALIGNMENT_AUDIT.md): the drafter and
+# teacher prompts now ask for the parts of a clinician's work-up that v1 left implicit: patient
+# context first, pertinent negatives, a differential rather than a single answer, refuting evidence
+# for excluded alternatives, and strength graded by how discriminating a finding is.
 
-DRAFTER_SYSTEM = """You are a clinical reasoning assistant. Read the clinical note and write your diagnostic reasoning as a JSON reasoning graph.
+DRAFTER_SYSTEM = """You are a clinical reasoning assistant. Read the clinical note and write your diagnostic reasoning as a JSON reasoning graph, the way a careful clinician works up a case.
 
 Rules:
-1. "observations": findings copied VERBATIM from the note (exact substrings, no paraphrase). Give each a polarity (present / absent / uncertain) and the note section.
-2. "rationales": each links one or more premises (observation ids, or other rationale ids) to ONE diagnosis id, with relation "supports" or "refutes", a strength in [0,1], and a one-sentence medical claim.
-3. "diagnoses": nodes of the diagnostic knowledge graph given below (use the exact category and node names). Use "refines" to point a more specific diagnosis to the more general one it specialises.
-4. "must_not_miss": dangerous alternatives you considered, with status excluded / open / not_addressed and the evidence ids.
-5. Write the evidence first and the conclusions after it: observations, then rationales, then diagnoses.
+1. "observations": findings copied VERBATIM from the note (exact substrings, no paraphrase). Start with the patient context that frames the problem (age, sex, relevant history, medications, exposures), then symptoms and their time course, examination, laboratory, imaging and other results. Include pertinent negatives (polarity "absent") and hedged findings ("uncertain"). Give the note section.
+2. "diagnoses": your differential: the leading diagnosis and the main alternatives you are weighing (not a single answer). When a diagnostic knowledge graph is given below, use its exact category and node names. Use "refines" to point a more specific diagnosis to the more general one it specialises.
+3. "rationales": each links one or more premises (observation ids, or other rationale ids) to ONE diagnosis id from your differential, with relation "supports" or "refutes", a strength in [0,1], and a one-sentence medical claim. Strength reflects how discriminating the evidence is: about 0.9 for confirmatory findings, 0.6 for strongly suggestive findings, 0.3 for non-specific findings. Record evidence against a diagnosis as "refutes".
+4. "must_not_miss": dangerous diagnoses that must be considered, with the evidence ids. Status "excluded" only when a finding in the note rules the diagnosis out decisively; "open" when it cannot yet be ruled out; "not_addressed" when the note gives nothing to decide it.
+5. Work as a clinician does: gather the findings, list the differential, then weigh the evidence for and against each listed diagnosis. Rationales target only diagnoses you listed.
 6. Output only the JSON object. No text outside it."""
 
 CATEGORY_SELECT = """Read the clinical note and choose up to {k} disease categories from the list that best explain the presentation, most likely first.
@@ -93,7 +101,16 @@ Note:
 Graph:
 {graph}"""
 
-TEACHER_SYSTEM = """You convert a published clinical case and the authors' diagnostic reasoning into a reasoning graph (JSON) that follows the schema exactly. Observations must be exact substrings of the CASE TEXT. Rationales must reflect the authors' reasoning. The final diagnosis must be the most specific diagnosis node. Output only JSON."""
+TEACHER_SYSTEM = """You convert a published clinical case and the authors' diagnostic reasoning into a reasoning graph (JSON) that follows the schema exactly. The graph must show how the authors reasoned from the findings to the diagnosis, the way a clinician presents a case.
+
+Rules:
+1. "observations": exact substrings of the CASE TEXT only. Never paraphrase, and never take an observation from the authors' reasoning or from the final diagnosis. Start with the patient context the authors relied on (age, sex, relevant history, exposures), then symptoms and their time course, examination, laboratory, imaging and other results. Include the pertinent negatives the authors relied on (polarity "absent"); mark hedged findings "uncertain".
+2. "diagnoses": the final diagnosis AND each alternative the authors considered (their differential). The final diagnosis is the most specific node; use "refines" to link it to a broader diagnosis when the reasoning moves from general to specific.
+3. "rationales": link findings to diagnoses as the authors did: "supports" for evidence for a diagnosis, "refutes" for evidence against it. Every alternative the authors argued against needs at least one refuting rationale that cites the finding that argued against it. Strength reflects how discriminating the evidence is: about 0.9 for confirmatory findings, 0.6 for strongly suggestive findings, 0.3 for non-specific findings.
+4. "must_not_miss": dangerous diagnoses that had to be considered, with status "excluded" (cite the evidence ids that argued against them) or "open".
+5. The case text stops before the diagnosis was established. The authors' reasoning may cite results obtained later (for example biopsy, culture, operative or follow-up findings). Those results were not yet available: never create observations for them and never use them as premises. Reason only from what the case text shows. An alternative that only the later results excluded stays in the differential without a refuting rationale (must_not_miss status "open" if it is dangerous).
+6. Use only information in the case text and the authors' reasoning. Do not invent findings, test results or diagnoses.
+7. Output only JSON."""
 
 TEACHER_USER = """{kg_block}CASE TEXT:
 {case}
@@ -104,6 +121,9 @@ AUTHORS' DIAGNOSTIC REASONING:
 FINAL DIAGNOSIS: {final_dx}
 
 Return the reasoning graph JSON."""
+
+TEACHER_OPEN_KG = ('No diagnostic knowledge graph applies to this case: set "category" to "open" for every diagnosis '
+                   'and name diagnoses as the authors do.\n\n')
 
 NLI_USER = """Premise (from the patient's record):
 {premise}
@@ -157,7 +177,8 @@ def cot_messages(note: str, candidates: Optional[Sequence[str]] = None) -> List[
 
 
 def teacher_messages(case: str, reasoning: str, final_dx: str, kg_text: Optional[str]) -> List[Dict[str, str]]:
-    kg_block = f"Diagnostic knowledge graph (use these node names when applicable):\n{kg_text}\n\n" if kg_text else ""
+    kg_block = (f"Diagnostic knowledge graph (use these node names when applicable):\n{kg_text}\n\n" if kg_text
+                else TEACHER_OPEN_KG)
     return [{"role": "system", "content": TEACHER_SYSTEM + f"\n\nJSON schema:\n{schema_block()}"},
             {"role": "user", "content": TEACHER_USER.format(kg_block=kg_block, case=case, reasoning=reasoning,
                                                             final_dx=final_dx)}]

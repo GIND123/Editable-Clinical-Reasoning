@@ -1,0 +1,7 @@
+defaults:
+  - prepare.yaml
+output_dir: data/processed/available
+er_reason_dir: null
+exclude_unlinked_direct: true
+# Keep Note silver data out until all DiReCT subjects can be excluded.
+mimic_note_discharge: null

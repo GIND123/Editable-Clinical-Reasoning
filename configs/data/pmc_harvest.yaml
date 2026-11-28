@@ -1,0 +1,22 @@
+# Openly licensed PMC case reports via Europe PMC (clinblueprint harvest-pmc).
+# Licences: CC BY / CC0 only, so weights trained on derived graphs can be released publicly
+# with attribution (docs/COMPLIANCE.md). MedCaseReasoning PMCIDs (all splits) are excluded.
+output_dir: data/raw/pmc_cr
+allowed_licenses: ["cc by", "cc0"]
+exclude_medcasereasoning: true
+
+pools:
+  # Training pool: before the temporal test window. MedCaseReasoning covers 2005-2025-04.
+  train_pool:
+    start: "2015-01-01"
+    end: "2025-06-30"
+    per_month: 80
+    search_per_month: 300
+  # Temporal hold-out: first published after Qwen3-4B's release (2025-04-29) with a 2-month gap,
+  # so the backbone cannot have seen these reports during pre-training.
+  temporal_test:
+    start: "2025-07-01"
+    end: "2026-10-31"
+    per_month: 150
+    search_per_month: 400
+workers: 8

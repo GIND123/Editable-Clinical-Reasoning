@@ -43,17 +43,23 @@ def main(cfg: Dict[str, Any]) -> None:
             m = json.load(open(cfg["direct_subject_map"]))
             for r in direct_recs:
                 r.patient_id = r.patient_id or m.get(r.meta.get("file"))
+        unlinked = sum(not r.patient_id for r in direct_recs)
+        graph_recs = [r for r in direct_recs if r.patient_id] if cfg.get("exclude_unlinked_direct") else direct_recs
+        if not graph_recs:
+            raise ValueError("No DiReCT records remain for graph preparation")
         rows, gr = [], []
-        for r in direct_recs:
+        for r in graph_recs:
             G, rep = check_graph(ReasoningGraph.from_dict(r.gold_graph), r.note, kg,
                                  section_offsets=r.section_offsets, repair=False)
             gr.append(rep.grounding_rate)
             rows.append({"record": r.model_dump(mode="json"), "graph": G.to_dict(),
                          "check": {"grounding": rep.grounding_rate, "codes": dict(rep.codes())}})
         write_jsonl(out / "direct.graphs.jsonl", rows)
-        folds = grouped_stratified_kfold(direct_recs, k=cfg.get("folds", 5), seed=cfg.get("seed", 0))
+        folds = grouped_stratified_kfold(graph_recs, k=cfg.get("folds", 5), seed=cfg.get("seed", 0))
         write_json(out / "direct.folds.json", folds)
-        report["direct"] = {"n": len(rows), "mean_gold_grounding": sum(gr) / max(1, len(gr))}
+        report["direct"] = {"n": len(rows), "unlinked_in_source": unlinked,
+                            "excluded_unlinked": len(direct_recs) - len(graph_recs),
+                            "mean_gold_grounding": sum(gr) / len(gr)}
 
     mcr_test = []
     if cfg.get("medcasereasoning", {}).get("enabled", False):
@@ -87,9 +93,11 @@ def main(cfg: Dict[str, Any]) -> None:
         from clinblueprint.data.mimic_note import iter_mimic_discharge, subjects_of
 
         excl = subjects_of(direct_recs)
-        recs = list(iter_mimic_discharge(cfg["mimic_note_discharge"], excl, cfg.get("mimic_note_limit")))
-        write_jsonl(out / "mimic_note.records.jsonl", [r.model_dump(mode="json") for r in recs])
-        report["mimic_note"] = {"n": len(recs), "excluded_direct_subjects": len(excl)}
+        if not direct_recs or any(not r.patient_id for r in direct_recs):
+            raise ValueError("MIMIC-IV-Note preparation requires patient IDs for every DiReCT case")
+        recs = iter_mimic_discharge(cfg["mimic_note_discharge"], excl, cfg.get("mimic_note_limit"))
+        count = write_jsonl(out / "mimic_note.records.jsonl", (r.model_dump(mode="json") for r in recs))
+        report["mimic_note"] = {"n": count, "excluded_direct_subjects": len(excl)}
 
     if mcr_test and cfg.get("extra_public_corpora"):
         from clinblueprint.data.dedup import drop_overlap, ids_of

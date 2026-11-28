@@ -9,6 +9,8 @@ import sys
 
 COMMANDS = {
     "prepare-data": ("clinblueprint.data.prepare", "main"),
+    "harvest-pmc": ("clinblueprint.data.pmc_harvest", "main"),
+    "build-pmc-cases": ("clinblueprint.data.pmc_cases_build", "main"),
     "build-silver": ("clinblueprint.data.silver", "main"),
     "train-sft": ("clinblueprint.training.sft", "main"),
     "train-cot-sft": ("clinblueprint.training.cot_sft", "main"),
@@ -20,6 +22,8 @@ COMMANDS = {
     "build-benchmark": ("clinblueprint.benchmark.build", "main"),
     "evaluate": ("clinblueprint.eval.runner", "main"),
     "evaluate-sct": ("clinblueprint.eval.sct_runner", "main"),
+    "audit-clinical": ("clinblueprint.eval.clinical_alignment", "main"),
+    "evaluate-public": ("clinblueprint.eval.public_eval", "main"),
     "mech": ("clinblueprint.mech.run", "main"),
 }
 

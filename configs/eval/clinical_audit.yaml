@@ -1,0 +1,6 @@
+# Clinical-alignment scorecard (docs/CLINICAL_ALIGNMENT_AUDIT.md). Re-run at every gate.
+kg_dir: data/raw/direct_kg
+output_dir: outputs/audit/clinical/latest
+inputs:
+  silver_mcr_train: data/silver/public/medcasereasoning_train.silver.jsonl
+  silver_pmc_cr_train: data/silver/public/pmc_cr_train.silver.jsonl

@@ -69,3 +69,51 @@ Dedicate the GPU. DEFER-Dx reported out-of-memory crashes on a shared card.
   - Run `scripts/mech/check_tooling.py` before committing to a backbone.
 - **Seeds.** 3 seeds for the headline configuration; 1 for ablations.
 - **Freeze environments.** `uv pip compile pyproject.toml --extra train -o requirements.lock` on the GPU host, and record model revisions in `configs/model/*.yaml`.
+
+## Public model (published case reports only)
+
+The public adapter follows stages 1–2 with public data only (README §15b; `configs/train/sft_public_qwen3_4b.yaml`).
+
+| Item | Setting | Why |
+|---|---|---|
+| Data | MedCaseReasoning train (CC BY articles only) + PMC-CR train silver graphs | Real published patients only; no credentialed text; every case's article licence is CC BY / CC0 |
+| Guard | `release: public` → `compliance.guard.assert_public_release` | Refuses any non-public record; writes `training_manifest.jsonl` |
+| Licence filter | `licence_files` + `require_article_licence: true` | A dataset card's licence does not cover the articles it redistributes; about half of MedCaseReasoning's articles are CC BY-NC / -ND (audit A5) |
+| Must-not-miss calibration | `mnm_exclusion_min_strength: 0.9` (`checks.hard_checks.calibrate_mnm_exclusions`) | "Excluded" needs a confirmatory-grade refutation that outweighs any support, otherwise "open": the teacher knew the answer and ruled dangerous alternatives out in hindsight (audit A4); 1,332 of 3,279 exclusions become "open" |
+| Leak filter | `drop_answer_leaks: true` + `leak_verdicts` (LLM leak judge) | Inputs that state or establish the diagnosis teach diagnostic momentum |
+| Teacher | Qwen3.8-27B-FP8 via local vLLM (`scripts/serve_teacher.sh`), teacher prompt v2; drafter targets in prompt-v3 order (findings → differential → rationales → must-not-miss) | Apache-2.0 outputs; clinically structured graphs (docs/CLINICAL_ALIGNMENT_AUDIT.md) |
+| Over-length examples | Dropped (`max_length` 8192), never truncated | Truncation removed the assistant header and the end of the note |
+| LoRA | r = 32, α = 64, all linear projections | — |
+| Schedule | lr 1e-4 cosine, 2 epochs, effective batch 16, 2% dev split for loss tracking; checkpoints every 100 steps | The GPU also drives the display; a watchdog kill loses at most 100 steps (`train.resume_from_checkpoint`) |
+
+### Run v0.1, attempt 3 (28 Nov 2026)
+
+Same data and hyperparameters as attempt 2. Drafter targets in prompt-v3 order, with must-not-miss exclusions calibrated.
+
+| Item | Value |
+|---|---|
+| Records | 3,144 used, as in attempt 2 (MedCaseReasoning 984, PMC-CR 2,160) |
+| Must-not-miss calibration | 1,332 of 3,279 "excluded" items in the targets set to "open" (no refutation of strength ≥ 0.9 outweighing the support) |
+| Examples | 3,082 training graphs + 62 dev graphs → 4,128 training examples, 10.65 M tokens (the v3 drafter rules are longer) |
+| Steps / time | 516 optimiser steps; 1 h 42 min wall time including loading, no watchdog restarts |
+| Loss | train 0.431 (step 10) → 0.127 (step 510); dev 0.1411 (step 100) → 0.1333 → 0.1306 → 0.1290 → 0.1283 (steps 200–516), within 0.0005 of attempt 2 at every checkpoint |
+| Order learned | Without schema guidance the student writes observations → diagnoses → rationales → must-not-miss (checked on unguided greedy drafts) |
+| Held-out result | Parse rate 1.000 / 0.995 (attempt 2: 0.740 / 0.844); top-1 0.130 / 0.124, top-3 0.205 / 0.187 (MedCaseReasoning / PMC-CR temporal). Released as v0.1; details in audit A4 (attempt 3) |
+
+### Run v0.1, attempt 2 (superseded; archived in `outputs/sft/public_qwen3_4b_v0_1.run2_v2order`, 28 Nov 2026)
+
+Not released. Under greedy decoding the drafter looped in 16-26% of held-out cases (rationales for diagnoses it never listed, until the token limit), failing the parse-rate gate, and it marked 76-80% of the dangerous diagnoses it listed as "excluded" (hindsight bias in the targets). Both are fixed in attempt 3 (audit A4).
+
+| Item | Value |
+|---|---|
+| Records | 4,505 silver graphs loaded (MedCaseReasoning 2,345, PMC-CR 2,160) → **3,144 used** (MedCaseReasoning 984, PMC-CR 2,160) |
+| Dropped | licence 1,229 (CC BY-NC-ND 608, CC BY-NC 428, CC BY-NC-SA 186, CC BY-ND 4, unknown 3); string answer leaks 64; LLM-judged leaks 68; over-length 0 |
+| Examples | 3,082 training graphs + 62 dev graphs → 4,128 training examples (graph drafting + 35% verbaliser), 10.3 M tokens |
+| Steps / time | 516 optimiser steps (2 epochs); 1 h 39 min wall time including loading, no watchdog restarts |
+| Loss | train 0.422 (step 10) → 0.128 (step 510); dev 0.1415 (step 100) → 0.1335 → 0.1310 → 0.1296 → 0.1287 (steps 200–516); dev loss flat over the last 100 steps, never rising |
+| Adapter | 264 MB safetensors; base `Qwen/Qwen3-4B` revision `1cfa9a7208912126459214e8b04321603b3df60c` (pinned in the released `adapter_config.json`) |
+
+The dev loss measures how closely the student imitates the teacher's graphs, not clinical quality; the held-out evaluation and clinical scorecard (audit A4) do that.
+
+Teacher throughput on one RTX PRO 5000 (48 GB): about 0.42 silver graphs/s with FP8 KV cache (Triton attention) and one MTP speculative token. The binding limit is KV capacity, because hybrid linear-attention states share the pool. Case extraction runs at about 1 article/s.
+

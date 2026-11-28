@@ -1,0 +1,10 @@
+provenance: physionet
+output_dir: outputs/eval/available
+kg_dir: data/raw/direct_kg
+benchmark:
+  cases: data/benchmark/available/direct_fold0.cases.jsonl
+  edits: data/benchmark/available/direct_fold0.edits.jsonl
+reason_modes: [frozen]
+match_mode: exact
+systems:
+  - {type: clinblueprint, name: cb_oracle_graph, regime: gold_graph, readout: hard}

@@ -32,6 +32,23 @@ def test_oracle_graph_benchmark_run(toy_record, readout, kg):
     assert s["coverage"] == 1.0
 
 
+def test_oracle_edit_target_removed_by_checks(toy_record, readout, kg):
+    from clinblueprint.edits import Edit, EditClass, EditOp, ExpectedEffect
+
+    record = toy_record.model_copy(deep=True)
+    graph = ReasoningGraph.from_dict(record.gold_graph)
+    obs = next(iter(graph.observations.values()))
+    obs.text = "a sentinel observation that cannot occur"
+    record.gold_graph = graph.to_dict()
+    system = ClinBlueprintSystem(ClinBlueprint(StaticDrafter({}), readout, kg=kg), regime="gold_graph")
+    state = system.prepare(record)
+    edit = Edit(edit_id="pruned", case_id=record.case_id, op=EditOp.REMOVE, target_node=obs.id,
+                edit_class=EditClass.COUNTERFACTUAL, expected_effect=ExpectedEffect.DECREASE,
+                measured_dx=BP)
+    assert obs.id not in state["G"]
+    assert not system.apply(record, state, edit).applicable
+
+
 def test_retarget_by_text(toy_graph):
     G2 = toy_graph.copy_deep()
     oid = next(o.id for o in G2.observations.values() if o.text.startswith("Sputum"))

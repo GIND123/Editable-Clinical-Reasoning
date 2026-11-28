@@ -1,0 +1,9 @@
+seed: 0
+kg_dir: data/raw/direct_kg
+bystander_facts: configs/benchmark/bystander_facts.yaml
+output_dir: data/benchmark/available
+portions:
+  direct_fold0:
+    graphs: data/processed/available/direct.graphs.jsonl
+    fold_file: data/processed/available/direct.folds.json
+    include_folds: [0]

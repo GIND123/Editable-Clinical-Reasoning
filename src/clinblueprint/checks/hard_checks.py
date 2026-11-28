@@ -27,6 +27,7 @@ from clinblueprint.schema.graph import (
     MNMStatus,
     MustNotMiss,
     Observation,
+    Polarity,
     ReasoningGraph,
     Relation,
     Span,
@@ -199,7 +200,10 @@ def check_graph(
                     if p == r.id:
                         problem = ("SELF_PREMISE", "rationale cites itself")
                     elif p in G.observations:
-                        if G.observations[p].polarity != r.expected_polarity(p):
+                        # only a direct contradiction (present vs absent) invalidates a rationale; an
+                        # UNCERTAIN side is a partial match that the readout discounts
+                        if {G.observations[p].polarity, r.expected_polarity(p)} == {Polarity.PRESENT,
+                                                                                    Polarity.ABSENT}:
                             problem = (
                                 "PREMISE_POLARITY_MISMATCH",
                                 f"premise {p} is {G.observations[p].polarity.value}, "
@@ -245,3 +249,44 @@ def check_graph(
                     rep.added_mnm.append(nid)
                 present.add(normalize_label(need))
     return G, rep
+
+
+def calibrate_mnm_exclusions(G: ReasoningGraph, min_strength: float = 0.9, same=None, readout=None) -> int:
+    """Hindsight-bias control for must-not-miss items (clinical-alignment audit A4). Mutates ``G``.
+
+    Before the diagnosis is established a clinician keeps a dangerous alternative *open* unless a finding
+    rules it out decisively. Silver graphs were written by a teacher that knew the final diagnosis, so
+    dangerous alternatives looked "excluded" in hindsight (60-73% of their must-not-miss items), and the
+    student learnt to exclude about 80% of the dangerous diagnoses it listed, sometimes the true one.
+
+    An item stays "excluded" only if a refuting rationale, on a matching diagnosis or cited in the item's
+    evidence, has strength >= ``min_strength`` (the prompt's "confirmatory" grade) and outweighs every
+    supporting rationale of the matching diagnosis. Otherwise it becomes "open". The threshold is an
+    engineering proposal for the clinician co-author to confirm.
+
+    ``readout`` (a ``HardReadout``): the item must also be consistent with the readout's own arithmetic. If
+    a matching diagnosis has net evidence >= 0 (summed support at least summed refutation,
+    ``readout.node_evidence``), the graph does not argue against it, so it is not "excluded"; the drafter
+    sometimes ranked a diagnosis first and marked it excluded (audit A4, attempt 3). Neither rule changes
+    the ranking, which ignores must-not-miss status. Returns the number of items changed.
+    """
+    if same is None:
+        from clinblueprint.eval.accuracy import string_judge
+
+        same = string_judge(0.6)
+    E = readout.node_evidence(G) if readout is not None else {}
+    changed = 0
+    for m in G.must_not_miss.values():
+        if m.status != MNMStatus.EXCLUDED:
+            continue
+        dx_ids = {d.id for d in G.diagnoses.values() if same(d.leaf, m.dx)}
+        rats = [r for r in G.rationales.values() if r.target in dx_ids]
+        refute = [r.strength for r in rats if r.relation == Relation.REFUTES]
+        refute += [G.rationales[e].strength for e in m.evidence
+                   if e in G.rationales and G.rationales[e].relation == Relation.REFUTES]
+        support = [r.strength for r in rats if r.relation == Relation.SUPPORTS]
+        decisive = bool(refute) and max(refute) >= min_strength and max(refute) > max(support, default=0.0)
+        if not decisive or any(E.get(d, -1.0) >= 0 for d in dx_ids):
+            m.status = MNMStatus.OPEN
+            changed += 1
+    return changed

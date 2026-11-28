@@ -1,0 +1,4 @@
+defaults:
+  - sft_available_smoke.yaml
+output_dir: outputs/cot_sft/available_smoke
+prefer_clinician_text: true

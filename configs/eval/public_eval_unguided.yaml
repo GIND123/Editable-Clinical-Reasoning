@@ -1,0 +1,16 @@
+# Usability check (audit A4): the public adapter with plain greedy decoding and NO JSON schema, as a user of the
+# model card's transformers example (inference_example.py) runs it. Parse and token-limit rates only:
+#   clinblueprint evaluate-public --config configs/eval/public_eval_unguided.yaml --set phase=draft
+#   clinblueprint evaluate-public --config configs/eval/public_eval_unguided.yaml --set phase=usability
+# The release script puts the result on the model card (outputs/eval/public_v0_1/unguided/usability.limit300.json).
+output_dir: outputs/eval/public_v0_1/unguided
+limit: 300                        # first 300 cases of each test set
+test_sets:
+  mcr_test: data/processed/available/medcasereasoning.test.records.jsonl
+  pmc_cr_temporal: data/processed/public/pmc_cr.temporal_test.records.jsonl
+systems:
+  clinblueprint_unguided:
+    kind: graph
+    guided: false
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 32}

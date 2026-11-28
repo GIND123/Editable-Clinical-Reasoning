@@ -3,9 +3,18 @@
 Two formats:
 
 1. **Drafter JSON** – what the drafter LM emits (constrained to
-   ``DRAFTER_JSON_SCHEMA``). Order is *evidence first*: observations, then
-   rationales, then diagnoses, so an autoregressive drafter commits to evidence
-   before it names a conclusion.
+   ``DRAFTER_JSON_SCHEMA``). Order follows the clinician's work-up (prompt v3,
+   clinical-alignment audit A4): observations (information gathering), then
+   diagnoses (the differential: hypothesis generation), then rationales
+   (hypothesis evaluation: evidence for and against each listed diagnosis), then
+   must-not-miss items. Rationales can therefore only target diagnoses that are
+   already listed. v2 wrote rationales before diagnoses; the drafter then emitted
+   rationales for diagnoses it never listed and, under greedy decoding, looped
+   ("R47 ... target D46, R48 ... target D47 ...") until the token limit in 16-26%
+   of held-out cases. The ranking is still computed from the rationales by the
+   readout, so listing the differential first does not let it bypass the evidence.
+   Array sizes are bounded (``maxItems``) above the largest training graph, so a
+   residual loop ends in a parsable graph instead of a truncated one.
 2. **Slot text** – a line-per-node linearisation used by the soft readout, the
    verbaliser and the mechanistic suite. Each line is a *slot* whose character
    span is recorded so token positions can be pooled / patched.
@@ -123,13 +132,19 @@ def serialize_graph(
 
 
 # --------------------------------------------------------------------------- JSON
+# Bounds sit above the largest public training graph (observations 53, diagnoses 20, rationales 20,
+# must-not-miss 7, premises 16, evidence 6), so they never bind on a graph like the training data.
+GRAPH_BOUNDS = {"observations": 60, "diagnoses": 20, "rationales": 30, "must_not_miss": 10, "premises": 20,
+                "evidence": 10}
+
 DRAFTER_JSON_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["observations", "rationales", "diagnoses", "must_not_miss"],
+    "required": ["observations", "diagnoses", "rationales", "must_not_miss"],
     "properties": {
         "observations": {
             "type": "array",
+            "maxItems": GRAPH_BOUNDS["observations"],
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -142,24 +157,9 @@ DRAFTER_JSON_SCHEMA: Dict[str, Any] = {
                 },
             },
         },
-        "rationales": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "additionalProperties": False,
-                "required": ["id", "premises", "claim", "target", "relation", "strength"],
-                "properties": {
-                    "id": {"type": "string", "pattern": "^R[0-9]+$"},
-                    "premises": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-                    "claim": {"type": "string"},
-                    "target": {"type": "string", "pattern": "^D[0-9]+$"},
-                    "relation": {"enum": ["supports", "refutes"]},
-                    "strength": {"type": "number", "minimum": 0, "maximum": 1},
-                },
-            },
-        },
         "diagnoses": {
             "type": "array",
+            "maxItems": GRAPH_BOUNDS["diagnoses"],
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -173,8 +173,27 @@ DRAFTER_JSON_SCHEMA: Dict[str, Any] = {
                 },
             },
         },
+        "rationales": {
+            "type": "array",
+            "maxItems": GRAPH_BOUNDS["rationales"],
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["id", "premises", "claim", "target", "relation", "strength"],
+                "properties": {
+                    "id": {"type": "string", "pattern": "^R[0-9]+$"},
+                    "premises": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                                 "maxItems": GRAPH_BOUNDS["premises"]},
+                    "claim": {"type": "string"},
+                    "target": {"type": "string", "pattern": "^D[0-9]+$"},
+                    "relation": {"enum": ["supports", "refutes"]},
+                    "strength": {"type": "number", "minimum": 0, "maximum": 1},
+                },
+            },
+        },
         "must_not_miss": {
             "type": "array",
+            "maxItems": GRAPH_BOUNDS["must_not_miss"],
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -183,7 +202,7 @@ DRAFTER_JSON_SCHEMA: Dict[str, Any] = {
                     "id": {"type": "string", "pattern": "^M[0-9]+$"},
                     "dx": {"type": "string"},
                     "status": {"enum": ["excluded", "open", "not_addressed"]},
-                    "evidence": {"type": "array", "items": {"type": "string"}},
+                    "evidence": {"type": "array", "items": {"type": "string"}, "maxItems": GRAPH_BOUNDS["evidence"]},
                 },
             },
         },
@@ -215,7 +234,7 @@ def graph_to_json_dict(G: ReasoningGraph, include_p: bool = False) -> Dict[str, 
         {"id": m.id, "dx": m.dx, "status": m.status.value, "evidence": list(m.evidence)}
         for m in _sorted(G.must_not_miss.values())
     ]
-    return {"observations": obs, "rationales": rats, "diagnoses": dxs, "must_not_miss": mnm}
+    return {"observations": obs, "diagnoses": dxs, "rationales": rats, "must_not_miss": mnm}
 
 
 def _enum(enum_cls, value, default):
@@ -223,6 +242,23 @@ def _enum(enum_cls, value, default):
         return enum_cls(str(value).strip().lower())
     except Exception:
         return default
+
+
+def drafted_premise_polarity(G: ReasoningGraph, premises: List[str]) -> Dict[str, Polarity]:
+    """Polarity each observation premise must keep for a drafted rationale to hold.
+
+    A rationale is written about a finding *as stated*: "no fever" (ABSENT) arguing against
+    infection must expect ABSENT, otherwise every pertinent negative would be pruned as a polarity
+    mismatch. A hedged finding (UNCERTAIN) is a weak positive: it expects PRESENT and the hard
+    readout discounts it (``uncertain_factor``); confirming it restores full weight, negating it
+    removes the rationale. This matches ``pipeline`` / ``edits.ops`` / ``link_new_observation``.
+    """
+    out: Dict[str, Polarity] = {}
+    for p in premises:
+        o = G.observations.get(p)
+        if o is not None:
+            out[p] = Polarity.ABSENT if o.polarity == Polarity.ABSENT else Polarity.PRESENT
+    return out
 
 
 def graph_from_json_dict(d: Dict[str, Any], case_id: str) -> ReasoningGraph:
@@ -270,10 +306,11 @@ def graph_from_json_dict(d: Dict[str, Any], case_id: str) -> ReasoningGraph:
             strength = min(1.0, max(0.0, float(r.get("strength", 1.0))))
         except (TypeError, ValueError):
             strength = 1.0
+        prem = [str(p) for p in prem]
         G.add(Rationale(
-            id=uid("R", r.get("id")), premises=[str(p) for p in prem], claim=str(r.get("claim", "")),
+            id=uid("R", r.get("id")), premises=prem, claim=str(r.get("claim", "")),
             target=str(r["target"]), relation=_enum(Relation, r.get("relation", "supports"), Relation.SUPPORTS),
-            strength=strength,
+            strength=strength, premise_polarity=drafted_premise_polarity(G, prem),
         ))
     for m in d.get("must_not_miss") or []:
         if not isinstance(m, dict) or not m.get("dx"):

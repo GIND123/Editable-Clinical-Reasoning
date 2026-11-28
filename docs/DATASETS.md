@@ -26,13 +26,20 @@ data/benchmark/clinedit_faith/          cases + edits (clinblueprint build-bench
 - **Splits**: 5-fold, patient-level, category-stratified (`data/splits.py`). **VERIFY** whether file names are MIMIC note_ids (`<subject_id>-DS-<n>`). If not, run `scripts/data/link_direct_subjects.py` against MIMIC-IV-Note.
 - **Role**: SFT gold, oracle-graph regime, edit gold (key observations on the gold path), DiReCT metrics.
 
-### MedCaseReasoning (public, CC-BY 4.0)
-- **Format** (*verified*): HF `zou-lab/MedCaseReasoning`, with fields `case_prompt`, `diagnostic_reasoning` (numbered statements) and `final_diagnosis`. Metadata includes the PMC id (**VERIFY** field name; the loader tries `pmcid`, `PMCID`, `accession_id`, …).
+### MedCaseReasoning (public; dataset card licence: MIT)
+- **Format** (*verified*): HF `zou-lab/MedCaseReasoning` (13,092 train / 500 val / 897 test), with fields `pmcid`, `case_prompt`, `diagnostic_reasoning` (numbered statements), `final_diagnosis`, `text` (full article) and publication metadata. Articles are from the PMC Open Access subset, published 2005 to April 2025. The dataset card states MIT; earlier versions of this repository said CC-BY 4.0.
+- **Validity note** (*audited*, docs/CLINICAL_ALIGNMENT_AUDIT.md): `case_prompt` is a condensed narrative written by the dataset's pipeline, not the authors' verbatim text, and about 5% of prompts mention the final diagnosis (stated working diagnosis, listed candidate, recurrence or negated exposure). `eval/clinical_alignment.leak_type` classifies these; *suspected* and *stated* leaks are excluded from public training and reported separately at test.
 - **Role**:
   - train → silver graphs (teacher sees case + reasoning + final dx);
   - test → external accuracy + reasoning recall;
   - test silver graphs → reference graphs for the *public* benchmark portion (never trained on).
-- **Licences**: check each article's licence before redistributing derived graphs.
+- **Licences** (*audited*, A5): the MIT card covers the dataset, not the articles. Per-article licences of the 2,345 training cases with silver graphs: CC BY 47.6%, CC BY-NC-ND 25.9%, CC BY-NC 18.3%, CC BY-NC-SA 7.9%, CC BY-ND 0.2%. Look them up with `scripts/data/check_article_licences.py` (Europe PMC, then the NCBI PMC OA service). Public weights train only on CC BY / CC0 articles (`licence_files`, `require_article_licence`), and derived graphs may be redistributed only for those articles.
+
+### PMC-CR: openly licensed PMC case reports (new; public, CC BY / CC0 per article)
+- **Why**: real published cases beyond one dataset's curation, with **verbatim** author text, and a **temporally held-out** test set (first published on or after 1 Jul 2025, after the Qwen3 backbones were released on 29 Apr 2025).
+- **Harvest** (`clinblueprint harvest-pmc`, `configs/data/pmc_harvest.yaml`): Europe PMC search for `PUB_TYPE:"Case Reports"`, open access, full text, English, `LICENSE:"cc by"` or `"cc0"`, per calendar month (2015-01 to 2025-06 for the training pool; 2025-07 to 2026-10 for the test pool), round-robin across journals so no journal dominates. Letters are skipped; MedCaseReasoning PMCIDs (all splits) are excluded. Full text is JATS from NCBI E-utilities in batches (Europe PMC as fallback). Only single-patient reports with one case section and a discussion are kept.
+- **Case building** (`clinblueprint build-pmc-cases`, `configs/data/pmc_cases.yaml`): a local LLM marks whether the report is about establishing a diagnosis, the final diagnosis, the first sentence that establishes it, the authors' differential and key reasoning (each with a quote), age, sex, specialty and ICD-10 chapter. Code then builds the input as the authors' text **cut before the diagnostic sentence**, drops cases whose input names the diagnosis (string check plus an LLM leak judge), keeps only reasoning statements whose quote is found in the article, and removes training cases that near-duplicate any evaluation case (MinHash).
+- **Files**: `data/processed/public/pmc_cr.{train,temporal_test}.records.jsonl` (`dataset = "pmc_cr"`, `provenance = "public"`, per-article licence, DOI and author string in `meta` for attribution).
 
 ### ER-Reason (UCSF; PhysioNet, Contributor Review licence)
 - **Files** (*verified*, github.com/AlaaLab/ER-Reason README):

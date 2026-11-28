@@ -60,8 +60,17 @@ def main(cfg: Dict[str, Any]) -> None:
 
     for portion, spec in cfg["portions"].items():
         cases, edits = [], []
+        folds = None
+        if spec.get("fold_file"):
+            import json
+
+            with open(spec["fold_file"], encoding="utf-8") as fh:
+                folds = json.load(fh)
+            include_folds = set(spec["include_folds"])
         for row in read_jsonl(spec["graphs"]) if spec.get("graphs") else []:
             rec = CaseRecord(**row["record"])
+            if folds is not None and folds[rec.case_id] not in include_folds:
+                continue
             G = ReasoningGraph.from_dict(row["graph"])
             rec.candidates = candidate_pool(rec, kg, rng, cfg.get("n_distractor_categories", 2))
             rec.gold_graph = G.to_dict()

@@ -42,7 +42,8 @@ def load_mimic_cdm(root: str | Path, setting: str = "full_information", max_labs
         m = pd.read_csv(mp)
         label_col = next((c for c in ("label", "name", "test_name") if c in m.columns), None)
         if label_col and "itemid" in m.columns:
-            name_of = dict(zip(m["itemid"].astype(int), m[label_col].astype(str)))
+            mapped = m.dropna(subset=["itemid", label_col])
+            name_of = dict(zip(mapped["itemid"].astype(int), mapped[label_col].astype(str)))
 
     pe_of = dict(zip(pe["hadm_id"].astype(int), pe["pe"].astype(str)))
     labs: Dict[int, List[str]] = {}

@@ -1,0 +1,13 @@
+# Silver reasoning graphs for PUBLIC sources only (MedCaseReasoning train + PMC-CR train).
+# Teacher sees case text + authors' reasoning + published final diagnosis (prompt v2).
+defaults:
+  - ../model/qwen3_8_27b_teacher_server.yaml
+kg_dir: data/raw/direct_kg
+must_not_miss: configs/schema/must_not_miss.yaml
+input_files:
+  - data/processed/available/medcasereasoning.train.records.jsonl
+limit: null
+n_retries: 2
+min_grounding: 0.8
+guided_json: true
+output_file: data/silver/public/medcasereasoning_train.silver.jsonl

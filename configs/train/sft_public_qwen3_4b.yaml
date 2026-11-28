@@ -1,0 +1,41 @@
+# ClinBlueprint-4B public release: graph SFT on openly licensed published case reports ONLY.
+#   MedCaseReasoning train (CC BY articles only; looked up per article) + PMC-CR train (CC BY / CC0).
+# No MIMIC / DiReCT / ER-Reason text: `release: public` makes training refuse any other record
+# (compliance.guard.assert_public_release) and writes a per-case attribution manifest.
+defaults:
+  - ../model/qwen3_4b.yaml
+seed: 0
+release: public
+allowed_datasets: [medcasereasoning, pmc_cr]
+allowed_licenses: ["cc by", "cc0"]
+licence_files:                   # per-article licences (audit A5): the MIT dataset card of MedCaseReasoning does not
+  - data/interim/licence/medcasereasoning.licence.jsonl   # cover its case reports; about half are CC BY-NC / -ND
+require_article_licence: true    # every training case must carry an allow-listed article licence
+drop_answer_leaks: true          # clinical-alignment audit: no stated working diagnoses in inputs
+mnm_exclusion_min_strength: 0.9  # audit A4: "excluded" must-not-miss needs a confirmatory-grade refutation, else "open"
+# Graph order is prompt v3 (findings -> differential -> rationales -> must-not-miss), audit A4.
+output_dir: outputs/sft/public_qwen3_4b_v0_1
+kg_dir: data/raw/direct_kg
+train_files:
+  - data/silver/public/medcasereasoning_train.silver.jsonl
+  - data/silver/public/pmc_cr_train.silver.jsonl
+n_distractor_categories: 2
+verbalizer_fraction: 0.35
+model:
+  revision: 1cfa9a7208912126459214e8b04321603b3df60c
+  max_length: 8192
+lora: {r: 32, alpha: 64, dropout: 0.05}
+train:
+  batch_size: 1
+  grad_accum: 16
+  lr: 1.0e-4
+  epochs: 2
+  warmup_ratio: 0.03
+  scheduler: cosine
+  save_steps: 100
+  logging_steps: 10
+  eval_fraction: 0.02
+  eval_steps: 100
+  report_to: none
+leak_verdicts:                   # LLM leak judge (audit A2): drop inputs that state or establish the diagnosis
+  - data/interim/leak/medcasereasoning_train.leak.jsonl

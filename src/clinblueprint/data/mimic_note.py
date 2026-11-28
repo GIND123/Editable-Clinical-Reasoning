@@ -55,7 +55,10 @@ def discharge_to_record(note_id: str, subject_id: str, hadm_id: Optional[str], t
     inputs = [(name, _pick(secs, pats)) for name, pats in INPUT_HEADERS.items()]
     if not label or sum(bool(v) for _, v in inputs) < 3:
         return None
-    primary = re.split(r"\n|;", re.sub(r"(?i)primary( diagnos[ie]s)?\s*:?", "", label).strip())[0].strip(" -*:")
+    label_body = re.sub(r"(?i)^primary(?: diagnos[ie]s)?[ \t]*:", "", label).lstrip()
+    primary = re.split(r"\n|;", label_body)[0].strip(" -*:")
+    if not primary:
+        return None
     note, offs = build_note([(n, v) for n, v in inputs if v])
     # Brief Hospital Course = clinician-written reasoning: TEACHER-ONLY context for silver graphs,
     # never part of the model input (``note``).
