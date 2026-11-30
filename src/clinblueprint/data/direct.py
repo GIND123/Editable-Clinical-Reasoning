@@ -98,8 +98,10 @@ def parse_direct_tree(data: dict, case_id: str, category: str) -> Tuple[Reasonin
 def parse_direct_file(path: str | Path, root: str | Path, provenance: str = "physionet") -> CaseRecord:
     path, root = Path(path), Path(root)
     rel = path.relative_to(root)
-    category = rel.parts[0]
-    pdd = rel.parts[1] if len(rel.parts) > 2 else None
+    # The PhysioNet samples archive wraps disease directories in Finished/.
+    disease_path = rel.relative_to("Finished") if rel.parts[0] == "Finished" else rel
+    category = disease_path.parts[0]
+    pdd = disease_path.parts[1] if len(disease_path.parts) > 2 else None
     with open(path, encoding="utf-8") as fh:
         data = json.load(fh)
     secs = [(DIRECT_SECTIONS[k], data.get(k, "")) for k in sorted(DIRECT_SECTIONS) if k in data]

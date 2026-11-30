@@ -1,0 +1,13 @@
+defaults:
+  - sft_qwen3_4b.yaml
+output_dir: outputs/sft/available_smoke
+fold_file: data/processed/available/direct.folds.json
+train_files:
+  - data/processed/available/direct.graphs.jsonl
+train_graph_limit: 16
+model:
+  revision: 1cfa9a7208912126459214e8b04321603b3df60c
+  max_length: 4096
+train:
+  grad_accum: 1
+  max_steps: 3

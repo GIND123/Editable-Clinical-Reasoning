@@ -1,0 +1,34 @@
+# PMC-CR: diagnostic cases from openly licensed PMC case reports (clinblueprint build-pmc-cases).
+# Extraction runs on the LOCAL teacher server (configs/model/qwen3_8_27b_teacher_server.yaml).
+output_dir: data/processed/public
+work_dir: data/interim/pmc_cr
+seed: 0
+server:
+  endpoint: http://127.0.0.1:8011/v1
+  model: teacher
+  temperature: 0.0
+  top_p: 0.8
+  top_k: 20
+  max_tokens: 2500
+  enable_thinking: false
+  concurrency: 48
+max_discussion_chars: 9000
+min_sentences: 5          # sentences before the diagnostic moment
+min_chars: 400
+min_verified_statements: 2
+leak_judge: true
+splits:
+  train:
+    articles: data/raw/pmc_cr/train_pool.articles.jsonl
+    split_name: train
+    limit: 5000            # random subset (seeded) of the harvested pool for v0.1; raise for later releases
+  temporal_test:
+    articles: data/raw/pmc_cr/temporal_test.articles.jsonl
+    split_name: temporal_test
+train_split: train
+near_dup: true
+near_dup_threshold: 0.6
+near_dup_reference:        # PMC-CR train must not near-duplicate any evaluation case
+  - data/processed/available/medcasereasoning.test.records.jsonl
+test_near_dup_reference:   # test cases must not near-duplicate any training case
+  - data/processed/available/medcasereasoning.train.records.jsonl

@@ -1,0 +1,6 @@
+# Silver reasoning graphs for PMC-CR train (CC BY / CC0 case reports, verbatim case text).
+defaults:
+  - silver_public.yaml
+input_files:
+  - data/processed/public/pmc_cr.train.records.jsonl
+output_file: data/silver/public/pmc_cr_train.silver.jsonl

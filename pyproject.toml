@@ -41,6 +41,7 @@ train = [
   "safetensors>=0.4",
   "sentencepiece>=0.2",
 ]
+data = ["lxml>=5.0", "requests>=2.31"]   # PMC case-report harvesting (Europe PMC JATS)
 rl = ["trl>=0.12"]
 constrained = ["lm-format-enforcer>=0.10"]
 serve = ["vllm>=0.6"]          # optional local batched inference (Linux + CUDA)

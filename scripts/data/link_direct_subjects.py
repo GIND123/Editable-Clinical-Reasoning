@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import defaultdict
+from pathlib import Path
 
 from clinblueprint.data.direct import load_direct
 
@@ -34,22 +36,29 @@ def main() -> None:
     ap.add_argument("--min_score", type=float, default=90.0)
     a = ap.parse_args()
     recs = load_direct(a.direct)
-    want = {norm(r.sections.get("History of Present Illness", ""), 60): r for r in recs}
-    want.pop("", None)
-    found = {}
-    for chunk in pd.read_csv(a.discharge, chunksize=5000, usecols=["note_id", "subject_id", "text"]):
-        for _, row in chunk.iterrows():
-            t = norm(row["text"], 10**9)
-            for key, rec in list(want.items()):
-                if key and key in t:
-                    hpi = rec.sections.get("History of Present Illness", "")
-                    if fuzz.partial_ratio(hpi[:400].lower(), str(row["text"]).lower()) >= a.min_score:
-                        found[rec.meta["file"]] = str(row["subject_id"])
-                        want.pop(key)
-        if not want:
-            break
-    json.dump(found, open(a.out, "w"), indent=1)
-    print(f"linked {len(found)}/{len(recs)} DiReCT notes; unmatched: {len(want)}")
+    unresolved = [r for r in recs if not r.patient_id]
+    want = defaultdict(list)
+    for rec in unresolved:
+        hpi = rec.sections.get("History of Present Illness", "")
+        key = norm(hpi, 60)
+        if key:
+            want[key].append((rec.meta["file"], hpi[:400].lower()))
+    matches = defaultdict(set)
+    if want:
+        for chunk in pd.read_csv(a.discharge, chunksize=5000, usecols=["subject_id", "text"]):
+            for subject_id, text in chunk[["subject_id", "text"]].itertuples(index=False, name=None):
+                t = norm(text, 10**9)
+                for key, cases in want.items():
+                    if key in t:
+                        for filename, hpi in cases:
+                            if fuzz.partial_ratio(hpi, text.lower()) >= a.min_score:
+                                matches[filename].add(str(subject_id))
+    found = {filename: next(iter(subjects)) for filename, subjects in matches.items() if len(subjects) == 1}
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(found, indent=1), encoding="utf-8")
+    print(f"linked {len(found)}/{len(unresolved)} previously unresolved notes; "
+          f"unmatched or ambiguous: {len(unresolved) - len(found)}")
 
 
 if __name__ == "__main__":

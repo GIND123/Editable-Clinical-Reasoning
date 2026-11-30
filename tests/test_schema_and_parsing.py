@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -23,6 +24,30 @@ def test_direct_parser_structure(toy_record):
     assert chain == ["Pneumonia", "Suspected Pneumonia"]
     assert G.terminal_diagnoses() == [bp.id]
     assert not G.integrity_errors()
+
+
+def test_direct_parser_accepts_physionet_wrapper(toy_record, tmp_path):
+    from clinblueprint.data.direct import load_direct
+
+    source = Path(__file__).parent / "fixtures" / "direct" / toy_record.meta["file"]
+    wrapped = tmp_path / "Finished" / source.relative_to(Path(__file__).parent / "fixtures" / "direct")
+    wrapped = wrapped.with_name("12345678-DS-1.json")
+    wrapped.parent.mkdir(parents=True)
+    wrapped.write_bytes(source.read_bytes())
+    record, = load_direct(tmp_path)
+    assert record.category == toy_record.category
+    assert record.final_dx == toy_record.final_dx
+    assert record.patient_id == "12345678"
+
+
+def test_mimic_note_requires_nonempty_diagnosis():
+    from clinblueprint.data.mimic_note import discharge_to_record
+
+    note = ("Chief Complaint:\nHeadache\nHistory of Present Illness:\nHeadache today\n"
+            "Physical Exam:\nAlert\nDischarge Diagnosis:\n")
+    assert discharge_to_record("n", "s", "a", note + "Primary diagnosis: -") is None
+    record = discharge_to_record("n", "s", "a", note + "Primary diagnosis:\nPrimary hypertension")
+    assert record.final_dx == "open::Primary hypertension"
 
 
 def test_grounding_sets_verbatim_spans(toy_graph, toy_record):

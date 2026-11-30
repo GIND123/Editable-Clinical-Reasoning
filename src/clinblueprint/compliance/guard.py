@@ -54,6 +54,40 @@ def assert_local(backend: str, endpoint: Optional[str], provenance: str) -> None
         )
 
 
+PUBLIC_RELEASE_DATASETS = {"medcasereasoning", "pmc_cr"}
+PUBLIC_RELEASE_LICENSES = {"cc by", "cc0"}
+
+
+def assert_public_release(records: Iterable, allowed_datasets: Optional[Iterable[str]] = None,
+                          allowed_licenses: Optional[Iterable[str]] = None, require_licence: bool = False) -> dict:
+    """Refuse to build publicly released weights from anything but openly licensed public data.
+
+    Weights trained on MIMIC- / DiReCT- / ER-Reason-derived text may only be released through
+    PhysioNet's credentialed channel (docs/COMPLIANCE.md). Every training record must have
+    ``provenance == "public"``, come from an allow-listed dataset and, when it carries an article
+    licence (PMC-CR), have an allow-listed licence. With ``require_licence`` every record must carry
+    an article licence: a dataset-level licence (MedCaseReasoning's MIT card) does not cover the
+    case reports it redistributes, about half of which are CC BY-NC / -ND (audit A5).
+    Returns a provenance manifest summary.
+    """
+    ds_ok = set(allowed_datasets or PUBLIC_RELEASE_DATASETS)
+    lic_ok = {x.lower() for x in (allowed_licenses or PUBLIC_RELEASE_LICENSES)}
+    n, by_ds, bad = 0, {}, []
+    for r in records:
+        n += 1
+        ds = getattr(r, "dataset", None)
+        lic = (getattr(r, "meta", {}) or {}).get("license")
+        by_ds[ds] = by_ds.get(ds, 0) + 1
+        if (getattr(r, "provenance", None) != "public" or ds not in ds_ok or (require_licence and lic is None)
+                or (lic is not None and lic.lower() not in lic_ok)):
+            bad.append((getattr(r, "case_id", "?"), getattr(r, "provenance", None), ds, lic))
+    if bad:
+        raise ComplianceError(f"{len(bad)} training record(s) are not releasable publicly, e.g. {bad[:3]}; "
+                              "public weights may only use openly licensed public data (docs/COMPLIANCE.md)")
+    return {"n_records": n, "by_dataset": by_ds, "allowed_datasets": sorted(ds_ok), "allowed_licenses": sorted(lic_ok),
+            "article_licence_required": require_licence}
+
+
 def strictest_provenance(provenances: Iterable[str]) -> str:
     ps = list(provenances) or ["public"]
     return max(ps, key=lambda p: STRICTNESS.get(p, 2))

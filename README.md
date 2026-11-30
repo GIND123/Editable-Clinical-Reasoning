@@ -93,7 +93,7 @@ note ──▶ drafter (LoRA LM, constrained JSON) ──▶ reasoning graph G �
   - `Diagnosis(category, leaf, refines)`
   - `MustNotMiss(dx, status, evidence)`
   - Edges are derived from these fields.
-- **Hard checks** ([`checks/hard_checks.py`](src/clinblueprint/checks/hard_checks.py)): verbatim span grounding; KG validity; a premise cascade that prunes invalid rationales (this is how edits propagate); a support check; must-not-miss coverage.
+- **Hard checks** ([`checks/hard_checks.py`](src/clinblueprint/checks/hard_checks.py)): span grounding (exact, or near-exact with fuzzy score ≥ 90); KG validity; a premise cascade that prunes invalid rationales (this is how edits propagate); a support check; must-not-miss coverage; and, after the readout, a must-not-miss exclusion check (an item stays "excluded" only with a decisive refutation and net evidence against it).
 - **Readouts: the bottleneck-strength spectrum.**
   - Hard: deterministic evidence-path score ([`readout/hard.py`](src/clinblueprint/readout/hard.py)).
   - Hard-linear: sign-constrained conditional logit ([`readout/linear.py`](src/clinblueprint/readout/linear.py)).
@@ -107,13 +107,15 @@ note ──▶ drafter (LoRA LM, constrained JSON) ──▶ reasoning graph G �
   - Reason modes: frozen, and re_reason (the model links new findings itself).
   - A flag is not a refusal: overrides are applied and logged.
 - **Validator** ([`edits/validator.py`](src/clinblueprint/edits/validator.py)): NegEx-style polarity and numeric-contradiction rules, plus a learned NLI verifier with isotonic calibration ([`training/validator_train.py`](src/clinblueprint/training/validator_train.py)).
-- **Drafter** ([`models/drafter.py`](src/clinblueprint/models/drafter.py)): two-stage (KG category selection, then graph); emits evidence first; optional constrained decoding. Re-reasoning hooks: `link_new_observation`, `ground_or_repair`.
+- **Drafter** ([`models/drafter.py`](src/clinblueprint/models/drafter.py)): two-stage (KG category selection, then graph); emits findings, then the differential, then the evidence for and against each diagnosis (prompt v3, audit A4); optional constrained decoding with bounded arrays. Re-reasoning hooks: `link_new_observation`, `ground_or_repair`.
 - **Verbaliser** ([`models/verbalizer.py`](src/clinblueprint/models/verbalizer.py)): sees only the graph and the readout, never the note; an audit flags invented ids and numbers.
 - **Claim C** ([`risk/`](src/clinblueprint/risk/)): a node-risk gate plus Learn-then-Test (Hoeffding–Bentkus).
 
 Full specification: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 4. Datasets
+
+See the [data audit and available-data validation](docs/DATA_AUDIT.md) for verified local schemas, leakage checks, and reproducible CPU and GPU runs.
 
 **Access legend.**
 - **Public**: download directly.
@@ -127,7 +129,7 @@ Full specification: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | # | Dataset | Role | Access | Links |
 |---|---|---|---|---|
 | 1 | **MIMIC-IV-Ext-DiReCT** (511 discharge notes with physician reasoning trees; BIDMC) | Gold graphs; SFT gold; 5-fold patient-level CV; edit gold; DiReCT metrics | PhysioNet | Data: <https://physionet.org/content/mimic-iv-ext-direct/> (DOI [10.13026/yf96-kc87](https://doi.org/10.13026/yf96-kc87)) · Code + public KG: <https://github.com/wbw520/DiReCT> · Paper: <https://arxiv.org/abs/2408.01933> |
-| 2 | **MedCaseReasoning** (14,489 PMC case reports with clinician reasoning; 13,092 / 897) | Silver-graph training; global external test (accuracy + reasoning recall); public benchmark portion; clinician-study cases | Public (CC-BY 4.0) | Data: <https://huggingface.co/datasets/zou-lab/MedCaseReasoning> · Code: <https://github.com/kevinwu23/Stanford-MedCaseReasoning> · Paper: <https://arxiv.org/abs/2505.11733> |
+| 2 | **MedCaseReasoning** (14,489 PMC case reports with clinician reasoning; 13,092 / 897) | Silver-graph training; global external test (accuracy + reasoning recall); public benchmark portion; clinician-study cases | Public (dataset card: MIT; article licences vary: 48% CC BY, the rest CC BY-NC/-ND/-SA, so public weights use only the CC BY articles) | Data: <https://huggingface.co/datasets/zou-lab/MedCaseReasoning> · Code: <https://github.com/kevinwu23/Stanford-MedCaseReasoning> · Paper: <https://arxiv.org/abs/2505.11733> |
 | 3 | **ER-Reason** (UCSF ED: 25,174 notes / 3,984 encounters; 194 SCT cases, 2,555 physician annotations) | Second site; physician-gold belief-update direction and magnitude (DxUpdate, DxTrajectory, FinalDx) | PhysioNet (Contributor Review licence; v1.1.0 listed) | Data: <https://physionet.org/content/er-reason/> · Code: <https://github.com/AlaaLab/ER-Reason> · Paper: <https://arxiv.org/abs/2505.22919> |
 | 4 | **SCT-Bench / concor.dance** (750 SCT questions, 10 datasets; held-out leaderboard) | Public expert-panel belief-update benchmark | Public items + DUA held-out | <https://www.concor.dance/> · Paper: <https://www.medrxiv.org/content/10.1101/2025.02.11.25321822> · Comparative assessment: <https://www.medrxiv.org/content/10.64898/2026.03.13.26347597> |
 | 5 | **MIMIC-IV-Ext-CDM** (2,400 abdominal-pathology cases) | Same-site transfer, static full-information only | PhysioNet | <https://physionet.org/content/mimic-iv-ext-cdm/> · Code: <https://github.com/paulhager/MIMIC-Clinical-Decision-Making-Dataset> · Paper: <https://www.nature.com/articles/s41591-024-03097-1> |
@@ -350,6 +352,26 @@ Every stage reads one YAML (`--set key=value` overrides; `defaults:` includes). 
 
 Memory budget, hyper-parameters and fold protocol: [docs/TRAINING.md](docs/TRAINING.md).
 
+### 15b. Public model from published case reports (no credentialed data)
+
+Weights trained on MIMIC- or DiReCT-derived text can only be shared through PhysioNet, so the public model is trained **only** on real, openly licensed published case reports: the CC BY articles of MedCaseReasoning train (licence checked per article) plus **PMC-CR**, new CC BY / CC0 case reports harvested from PubMed Central. A temporally held-out PMC-CR test set (first published on or after 1 Jul 2025) cannot be in the backbone's pre-training data. A local teacher (Qwen3.8-27B, Apache-2.0, served by vLLM on this machine) writes the silver graphs. `release: public` makes training refuse any non-public record and writes a per-case attribution manifest. Every stage is audited for clinical alignment ([docs/CLINICAL_ALIGNMENT_AUDIT.md](docs/CLINICAL_ALIGNMENT_AUDIT.md)).
+
+| # | Command | Config | Produces |
+|---|---|---|---|
+| P0 | `bash scripts/serve_teacher.sh` | – | Local teacher server on 127.0.0.1:8011 (separate `.venv-serve` with vLLM) |
+| P1 | `clinblueprint harvest-pmc` | `configs/data/pmc_harvest.yaml` | `data/raw/pmc_cr/{train_pool,temporal_test}.articles.jsonl` + harvest report |
+| P2 | `clinblueprint build-pmc-cases` | `configs/data/pmc_cases.yaml` | `data/processed/public/pmc_cr.{train,temporal_test}.records.jsonl` (verbatim case text cut before the diagnosis, leakage-checked, quote-verified reasoning) |
+| P3 | `clinblueprint build-silver` | `configs/data/silver_public.yaml`, `configs/data/silver_pmc_cr.yaml` | `data/silver/public/*.silver.jsonl` (resumable, concurrent) |
+| P3b | `python scripts/data/leak_judge_records.py …`, `python scripts/data/check_article_licences.py …` | – | LLM leak verdicts per case; per-article licences (MedCaseReasoning's MIT card does not cover its articles) |
+| P4 | `clinblueprint audit-clinical` | `configs/eval/clinical_audit.yaml` | Clinical-alignment scorecard C1–C14 |
+| P5 | `clinblueprint train-sft` | `configs/train/sft_public_qwen3_4b.yaml` | LoRA adapter + `training_manifest.jsonl` (CC BY / CC0 articles only, leaks removed) |
+| P6 | `bash scripts/serve_student.sh`, then `clinblueprint evaluate-public --set phase=draft`, `--set phase=judge` (teacher server), `--set phase=report`, `--set phase=failures` | `configs/eval/public_eval.yaml` | Held-out accuracy with CIs, paired differences vs the untuned backbone, scorecard on model graphs, results by sex and age band, failure analysis (silent misses of time-critical diagnoses, false exclusions after the must-not-miss check) |
+| P6b | `clinblueprint evaluate-public --set phase=draft`, then `--set phase=usability` | `configs/eval/public_eval_unguided.yaml` | Parse and token-limit rates with plain greedy decoding and no schema (the model card's transformers example) |
+| P6c | `python scripts/data/fetch_article_attribution.py --manifest … --out data/interim/licence/attribution.jsonl` | – | Authors, DOI and PMID from Europe PMC for the attribution manifest (blanks only) |
+| P7 | `python scripts/release/push_public_model.py --run-dir … --eval-report … --repo-id … --public` | – | Hugging Face model repo with generated model card; refuses if provenance or quality gates fail |
+
+**Released:** [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1) (28 Nov 2026; attempt 3 in [docs/TRAINING.md](docs/TRAINING.md), audit A4 attempt 3 and A5). Held-out top-3: 0.205 on MedCaseReasoning test and 0.187 on the PMC-CR temporal hold-out; parse rate 1.000 and 0.995. A research model, not for clinical use.
+
 ## 16. Repository map
 
 ```
@@ -405,31 +427,38 @@ src/clinblueprint/
   mech/hooks.py · segments.py · knockout.py · three_path.py · swap_and_patch.py · attribution.py · sae_probes.py · run.py
   data/records.py · direct.py · medcasereasoning.py · er_reason.py · mimic_cdm.py · mimic_note.py · sct.py
   data/qa_suites.py · pmc_cases.py · dedup.py · splits.py · silver.py · prepare.py
+  data/pmc_harvest.py        Europe PMC search + NCBI JATS full text for CC BY / CC0 case reports
+  data/pmc_cases_build.py    PMC-CR cases: verbatim cut before the diagnosis, leak checks, quote-verified reasoning
+  models/local_server.py     concurrent client for a local OpenAI-compatible server (compliance-guarded)
+  eval/clinical_alignment.py clinical-alignment scorecard C1-C12, answer-leak classification
+  eval/public_eval.py        held-out evaluation of the public model (draft / judge / report)
   benchmark/build.py         candidate pools, benchmark files, physician-verification sample
   risk/node_risk.py · risk/ltt.py   Claim C
   study/design.py            Williams randomisation, power simulation, GEE analysis
-  compliance/guard.py        local-only guard, small-cell suppression
+  compliance/guard.py        local-only guard, public-release guard, small-cell suppression
   utils/config.py · utils/io.py
   cli.py                     `clinblueprint <command>`
 
-configs/model/   qwen3_4b · medgemma_4b · qwen3_8b · qwen3_32b_teacher
-configs/data/    prepare · silver
-configs/train/   sft_qwen3_4b · cot_sft · readout · validator · faithfulness · dpo
-configs/eval/    clinedit_faith · evaluate · sct · draft_graphs · mech · study_power
+configs/model/   qwen3_4b · medgemma_4b · qwen3_8b · qwen3_32b_teacher · qwen3_8_27b_teacher_server
+configs/data/    prepare · silver · pmc_harvest · pmc_cases · silver_public · silver_pmc_cr
+configs/train/   sft_qwen3_4b · sft_public_qwen3_4b · cot_sft · readout · validator · faithfulness · dpo
+configs/eval/    clinedit_faith · evaluate · sct · draft_graphs · mech · study_power · public_eval · clinical_audit
 configs/schema/must_not_miss.yaml       DRAFT for clinician sign-off
 configs/benchmark/bystander_facts.yaml  DRAFT for clinician sign-off
 
 scripts/download/   download_public.sh · download_physionet.sh · download_models.sh
 scripts/data/       link_direct_subjects.py · convert_sct_bench.py
 scripts/mech/       check_tooling.py
-scripts/            check_access.py · export_audit_sheets.py · run_pipeline.sh
+scripts/            check_access.py · export_audit_sheets.py · run_pipeline.sh · serve_teacher.sh · serve_student.sh
+scripts/release/    push_public_model.py (gated Hugging Face release with generated model card)
 examples/toy_demo.py                    synthetic end-to-end demo
 tests/                                  35 unit tests + synthetic fixtures (DiReCT-format case, toy KG)
 benchmark/clinedit_faith/               spec, datasheet, JSON schemas
 clinician/                              task instructions (01–05), study protocol, pre-registration, rater instructions
 paper/                                  main.tex, references.bib, FIGURE_PLAN.md, presubmission_enquiry.md
 docs/                                   IDEA, ARCHITECTURE, DATASETS, TRAINING, EVALUATION, MECHANISTIC,
-                                        DECISION_GATES, COMPLIANCE, EXPERIMENTS, REVIEWER_FAQ, LITERATURE_SEARCH_LOG
+                                        DECISION_GATES, COMPLIANCE, EXPERIMENTS, REVIEWER_FAQ, LITERATURE_SEARCH_LOG,
+                                        DATA_AUDIT, CLINICAL_ALIGNMENT_AUDIT
 data/ · outputs/                        git-ignored (README placeholders only)
 ```
 
@@ -482,6 +511,7 @@ Do these before real runs and before submission:
 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) | Claims ledger, ablations, stress tests |
 | [docs/REVIEWER_FAQ.md](docs/REVIEWER_FAQ.md) | Anticipated objections |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Data governance and releases |
+| [docs/CLINICAL_ALIGNMENT_AUDIT.md](docs/CLINICAL_ALIGNMENT_AUDIT.md) | Does the pipeline reason like a clinician? Stage mapping, patient perspective, real vs synthetic data, scorecard, audit log |
 | [docs/LITERATURE_SEARCH_LOG.md](docs/LITERATURE_SEARCH_LOG.md) | PubMed / medRxiv / GitHub verification log with DOIs |
 | [benchmark/clinedit_faith/](benchmark/clinedit_faith/) | Benchmark spec, datasheet, schemas |
 | [clinician/](clinician/) | Clinician tasks and study documents |

@@ -14,8 +14,14 @@
 | Code | This repository (MIT) |
 | Weights trained on MIMIC- or ER-Reason-derived data | PhysioNet credentialed channel only |
 | ClinEdit-Faith credentialed portion (DiReCT, ER-Reason) | PhysioNet credentialed channel only |
-| ClinEdit-Faith public portion (MedCaseReasoning) | Open release, after checking each article's licence |
-| Weights trained only on public data | Hugging Face (with model card) |
+| ClinEdit-Faith public portion (MedCaseReasoning) | Open release of derived graphs only for CC BY / CC0 articles (per-article lookup) |
+| Weights trained only on public data | Hugging Face (with model card). Enforced in code: `release: public` in a training config calls `compliance.guard.assert_public_release`, which refuses any record that is not `provenance: public`, not from an allow-listed dataset (MedCaseReasoning, PMC-CR) or not CC BY / CC0. With `require_article_licence: true` every case must carry its *article* licence (looked up per PMCID by `scripts/data/check_article_licences.py`; a dataset card's licence does not count, since MedCaseReasoning's MIT card covers articles of which about half are CC BY-NC / -ND). The run writes a per-case attribution manifest, and `scripts/release/push_public_model.py` refuses runs without that record |
 
 ## Human-subjects research
 The clinician crossover study needs an IRB or exempt determination before recruitment (see `clinician/study/protocol.md`). Rater responses are stored outside git (`clinician/study/responses/` is ignored) and de-identified before analysis.
+
+## Public case-report harvesting
+- PMC-CR uses only articles whose licence is CC BY or CC0 (Europe PMC licence metadata), so derived graphs and weights can be redistributed with attribution. CC BY-NC / ND articles are not used.
+- Requests to Europe PMC and NCBI carry a generic tool name only: no user name, e-mail or API key.
+- Published case reports are de-identified and published with patient consent under journal policies (CARE guideline). They are still about real people, so the public model card restates that the model is for research and not for patient care.
+

@@ -24,7 +24,7 @@ import numpy as np
 from clinblueprint.data.records import CaseRecord
 from clinblueprint.edits.align import retarget
 from clinblueprint.edits.text_adapter import apply_edit_to_text
-from clinblueprint.edits.types import Edit, EditMode
+from clinblueprint.edits.types import Edit, EditMode, EditOp
 from clinblueprint.readout.differential import Differential
 from clinblueprint.schema.graph import ReasoningGraph, split_dx_key
 from clinblueprint.schema.serialize import serialize_graph
@@ -77,7 +77,10 @@ class ClinBlueprintSystem:
         return self.pipe.readout(state["G"], case.candidates)
 
     def apply(self, case, state, edit, reason_mode="frozen") -> SystemEditResult:
-        e = edit if self.regime == "gold_graph" else retarget(edit, state["G"])
+        graph = state["G"]
+        if self.regime == "gold_graph" and edit.op != EditOp.INSERT and edit.target_node not in graph:
+            return SystemEditResult(False, False, None, note="target removed by graph checks")
+        e = edit if self.regime == "gold_graph" else retarget(edit, graph)
         if e is None:
             return SystemEditResult(False, False, None, note="target not in model graph")
         out = self.pipe.apply_clinician_edit(state["G"], e, case.note, reason_mode=reason_mode,
