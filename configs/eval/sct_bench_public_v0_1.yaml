@@ -1,0 +1,22 @@
+# Claim A on SCT-Bench public (sctpublic, MIT): 174 items, of which 64 diagnostic items on 29 stems are scored
+# like-for-like (the graph represents diagnoses, not investigation or management choices).
+#   python scripts/data/convert_sct_bench_public.py
+#   clinblueprint evaluate-sct --config configs/eval/sct_bench_public_v0_1.yaml   (student server: scripts/serve_student.sh)
+# Official metric: aggregate credit (sct_credit); dev split by stem (group_id) fits the graph systems' Likert thresholds.
+provenance: public
+output_dir: outputs/eval/sct_bench_public_v0_1
+sct_items: data/processed/sct_bench/sct_bench_public.sct.jsonl
+item_types: [diagnosis]
+dev_frac: 0.3
+seed: 0
+kg_dir: null
+systems:
+  - {type: clinblueprint, name: cb_v0_1, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: base_graph, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: direct_likert, name: base_direct,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}

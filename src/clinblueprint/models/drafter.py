@@ -23,6 +23,8 @@ from clinblueprint.schema.graph import (
     ReasoningGraph,
     Relation,
     dx_key,
+    normalize_label,
+    split_dx_key,
 )
 from clinblueprint.schema.serialize import (
     DRAFTER_JSON_SCHEMA,
@@ -61,6 +63,33 @@ def training_categories(kg, gold_category: str, n_distractors: int, rng: random.
     return cats
 
 
+def link_schema(names: Sequence[str]) -> dict:
+    """Guided-decoding schema for linking a new finding: links may only name a candidate diagnosis."""
+    leaf = {"type": "string", "enum": list(names)} if names else {"type": "string"}
+    return {"type": "object", "additionalProperties": False, "required": ["links"],
+            "properties": {"links": {"type": "array", "items": {
+                "type": "object", "additionalProperties": False, "required": ["leaf", "relation", "strength", "claim"],
+                "properties": {"leaf": leaf, "relation": {"type": "string", "enum": ["supports", "refutes"]},
+                               "strength": {"type": "number", "minimum": 0, "maximum": 1},
+                               "claim": {"type": "string"}}}}}}
+
+
+def parse_links(text: str) -> list:
+    """Links from ``{"links": [...]}`` or a bare list; [] when nothing parses."""
+    text = text or ""
+    for s, e in ((text.find("{"), text.rfind("}")), (text.find("["), text.rfind("]"))):
+        if s >= 0 and e > s:
+            try:
+                obj = json.loads(text[s:e + 1])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict) and isinstance(obj.get("links"), list):
+                return obj["links"]
+            if isinstance(obj, list):
+                return obj
+    return []
+
+
 class LMGraphDrafter:
     def __init__(self, model, tokenizer, kg=None, cfg: Optional[DrafterConfig] = None, gen_kwargs: Optional[dict] = None):
         self.model, self.tok, self.kg = model, tokenizer, kg
@@ -68,11 +97,15 @@ class LMGraphDrafter:
         self.gen_kwargs = gen_kwargs or {}
         self._prefix = json_prefix_fn(tokenizer, DRAFTER_JSON_SCHEMA) if self.cfg.constrained else None
 
-    def _gen(self, messages, temperature: float, constrained: bool = False, max_new_tokens: Optional[int] = None) -> str:
+    def _gen(self, messages, temperature: float, constrained: bool = False, max_new_tokens: Optional[int] = None,
+             schema: Optional[dict] = None) -> str:
         prompt = chat_prompt(self.tok, messages)
+        prefix = None
+        if constrained:
+            prefix = json_prefix_fn(self.tok, schema) if schema is not None else self._prefix
         return generate(self.model, self.tok, [prompt], temperature=temperature,
                         max_new_tokens=max_new_tokens or self.cfg.max_new_tokens,
-                        prefix_allowed_tokens_fn=self._prefix if constrained else None,
+                        prefix_allowed_tokens_fn=prefix,
                         max_input_tokens=self.cfg.max_input_tokens, **self.gen_kwargs)[0]
 
     def select_categories(self, note: str) -> List[str]:
@@ -114,20 +147,25 @@ class LMGraphDrafter:
     def link_new_observation(self, G: ReasoningGraph, obs_id: str, note: str, **kw: Any) -> ReasoningGraph:
         o = G.observations[obs_id]
         cands = kw.get("candidates") or self.candidate_labels(G)
-        text = self._gen(P.link_messages(serialize_graph(G).text, cands, o.text, o.source.value), 0.0, max_new_tokens=512)
-        s, e = text.find("["), text.rfind("]")
-        try:
-            links = json.loads(text[s:e + 1]) if s >= 0 and e > s else []
-        except json.JSONDecodeError:
-            links = []
+        by_name: dict = {}
+        for k in cands:
+            cat_k, leaf_k = split_dx_key(k)
+            by_name.setdefault(leaf_k, (cat_k, leaf_k))
+        names = list(by_name)
+        text = self._gen(P.link_messages(serialize_graph(G).text, names, o.text, o.source.value), 0.0,
+                         constrained=self.cfg.constrained, max_new_tokens=512, schema=link_schema(names))
+        links = parse_links(text)
+        norm = {normalize_label(n): v for n, v in by_name.items()}
         G = G.copy_deep()
-        for ln in links if isinstance(links, list) else []:
+        for ln in links:
             if not isinstance(ln, dict) or not ln.get("leaf"):
                 continue
-            cat = ln.get("category") or "open"
-            d = G.find_dx(ln["leaf"], cat)
+            hit = by_name.get(str(ln["leaf"])) or norm.get(normalize_label(str(ln["leaf"])))
+            cat, leaf = hit if hit else (ln.get("category") or "open", str(ln["leaf"]))
+            ln = {**ln, "category": cat, "leaf": leaf}
+            d = G.find_dx(leaf, cat)
             if d is None:
-                d = Diagnosis(id=G.new_id("D"), category=cat, leaf=str(ln["leaf"]))
+                d = Diagnosis(id=G.new_id("D"), category=cat, leaf=leaf)
                 G.add(d)
             try:
                 strength = min(1.0, max(0.0, float(ln.get("strength", 0.5))))
@@ -155,3 +193,25 @@ class LMGraphDrafter:
         elif isinstance(node, Rationale) and obj.get("claim"):
             G.rationales[node_id].claim = str(obj["claim"])
         return G
+
+
+class ServerGraphDrafter(LMGraphDrafter):
+    """``LMGraphDrafter`` whose generation goes to a LOCAL OpenAI-compatible server (vLLM with the LoRA).
+
+    Same prompts, parsing, retries and linking as the in-process drafter; drafting uses guided JSON
+    with the drafter schema, as in ``eval/public_eval.py``. Thread-safe, so the SCT runner can run
+    cases concurrently. The client checks ``compliance.guard.assert_local`` for the data's provenance.
+    """
+
+    def __init__(self, client, kg=None, cfg: Optional[DrafterConfig] = None, guided: bool = True):
+        self.model = self.tok = None
+        self.client, self.kg = client, kg
+        self.cfg = cfg or DrafterConfig()
+        self.gen_kwargs = {}
+        self._prefix = DRAFTER_JSON_SCHEMA if guided else None
+
+    def _gen(self, messages, temperature: float, constrained: bool = False, max_new_tokens: Optional[int] = None,
+             schema: Optional[dict] = None) -> str:
+        res = self.client.chat(messages, temperature=temperature, max_tokens=max_new_tokens or self.cfg.max_new_tokens,
+                               json_schema=(schema or DRAFTER_JSON_SCHEMA) if constrained else None)
+        return res.get("text", "")

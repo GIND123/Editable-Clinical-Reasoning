@@ -42,18 +42,18 @@ data/benchmark/clinedit_faith/          cases + edits (clinblueprint build-bench
 - **Files**: `data/processed/public/pmc_cr.{train,temporal_test}.records.jsonl` (`dataset = "pmc_cr"`, `provenance = "public"`, per-article licence, DOI and author string in `meta` for attribution).
 
 ### ER-Reason (UCSF; PhysioNet, Contributor Review licence)
-- **Files** (*verified*, github.com/AlaaLab/ER-Reason README):
-  - `er_reason.csv`: per encounter, notes, `One_Sentence_Extracted`, `primaryeddiagnosisname`, acuity, disposition.
-  - `icd_10_codes.csv`
-  - `annotated_sct.csv`: `differential_1..5`, `evidence_1..5`.
-  - `sct-annotations.csv`: the 194 SCT encounter keys.
-  - `sct_cleaned_annotations.csv`: physician rationales.
-  - `gt_clean.csv`: `dxupdate` −2..+2 and `dxtrajectory` (rank dict).
+- **Files, PhysioNet release 1.1.0** (*verified* 8 Dec 2026; the loader also reads the older GitHub names):
+  - `er_reason.csv`: per encounter, notes, `One_Sentence_Extracted`, `primaryeddiagnosisname`, acuity, disposition, year keys.
+  - `icd10_codes.csv` (GitHub: `icd_10_codes.csv`).
+  - `sct_test.csv`: `differential_1..5`, `evidence_1..5` for the 194 SCT encounters (GitHub: `annotated_sct.csv` plus the key list `sct-annotations.csv`).
+  - `sct_reasoning.csv`: one row per (encounter, differential) with `evidence`, `dxupdate` −2..+2, physician `rationale` and `dxtrajectory` (rank dict, 1 = most likely; GitHub: `gt_clean.csv` plus `sct_cleaned_annotations.csv`).
+  - All 787 items align with physician gold; `group_id` (patient key) drives the dev/test split.
+- **Input modes** (`er_reason_input_mode`): the history-note columns include same-admission notes, so the default `one_liner_plus_prior_years` keeps only notes from calendar years before the visit. Label string in input: 13.0% (default), 10.6% one-liner only, 20.6% all history, 35.0% truncated ED note.
 - **Metrics reproduced**:
   - DxUpdate: linear-weighted κ per timestep, averaged; exact and direction agreement.
   - DxTrajectory: Spearman ρ.
   - FinalDx: top-1 / top-3 accuracy and ρ.
-- **Leakage**: the current ED provider note contains the assessment. The default input is the one-liner + *prior* notes; `meta.label_in_input` counts residual label strings. Match `final_diagnosis.py` before reporting accuracy.
+- **Leakage**: the current ED provider note contains the assessment. The default input is the one-liner + notes from earlier years; `meta.label_in_input` counts residual label strings, most of which are symptom-level ED diagnoses repeating the chief complaint. Match `final_diagnosis.py` before reporting accuracy.
 - **Role**: second site; SCT is the primary ER-Reason endpoint (Claim A).
 
 ### SCT-Bench / concor.dance (public items + DUA held-out)

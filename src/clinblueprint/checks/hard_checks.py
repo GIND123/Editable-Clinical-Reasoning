@@ -54,6 +54,7 @@ class CheckReport:
     removed: List[str] = field(default_factory=list)
     added_mnm: List[str] = field(default_factory=list)
     unsupported_dx: List[str] = field(default_factory=list)
+    merged: Dict[str, str] = field(default_factory=dict)  # duplicate diagnosis id -> id it was merged into
     grounding_rate: float = 1.0
     n_note_observations: int = 0
 
@@ -132,6 +133,7 @@ def check_graph(
     section_offsets: Optional[Dict[str, Tuple[int, int]]] = None,
     add_missing_mnm: bool = True,
     unsupported_severity: str = "warning",
+    merge_duplicates: bool = True,
 ) -> Tuple[ReasoningGraph, CheckReport]:
     G = G.copy_deep()
     rep = CheckReport()
@@ -180,6 +182,10 @@ def check_graph(
                     kp = kg.parent(d.category, d.leaf)
                     match = G.find_dx(kp, d.category) if kp else None
                     d.refines = match.id if match is not None and match.id != d.id else None
+
+    # 2b. duplicate diagnoses (F1, audit A6: 10-16% of drafted graphs) ------------
+    if repair and merge_duplicates:
+        merge_duplicate_diagnoses(G, rep)
 
     # 3. referential integrity + premise validity (fixed point) ---------------
     changed = True
@@ -249,6 +255,57 @@ def check_graph(
                     rep.added_mnm.append(nid)
                 present.add(normalize_label(need))
     return G, rep
+
+
+def merge_duplicate_diagnoses(G: ReasoningGraph, rep: Optional[CheckReport] = None) -> Dict[str, str]:
+    """Merge diagnoses with the same category and normalised label into the first one (F1).
+
+    Two nodes for one disease split its evidence and can tie with themselves at the top of the
+    differential. Links, refinements and must-not-miss evidence are re-pointed to the kept node, then
+    links that became identical (same target, relation and premises) collapse to the strongest one.
+    Returns {merged id: kept id}.
+    """
+    keep: Dict[Tuple[str, str], str] = {}
+    merged: Dict[str, str] = {}
+    for d in list(G.diagnoses.values()):
+        k = (d.category, normalize_label(d.leaf))
+        if k not in keep:
+            keep[k] = d.id
+        else:
+            merged[d.id] = keep[k]
+    if not merged:
+        return merged
+    for dup, kid in merged.items():
+        kd, dd = G.diagnoses[kid], G.diagnoses[dup]
+        if kd.refines is None and dd.refines not in (None, kid):
+            kd.refines = dd.refines
+        for r in G.rationales.values():
+            if r.target == dup:
+                r.target = kid
+        for d in G.diagnoses.values():
+            if d.refines == dup:
+                d.refines = kid if d.id != kid else None
+        for m in G.must_not_miss.values():
+            m.evidence = list(dict.fromkeys(kid if e == dup else e for e in m.evidence))
+        G.remove(dup)
+        if rep is not None:
+            rep.add("DUPLICATE_DIAGNOSIS", dup, f"merged into {kid}", "warning")
+            rep.merged[dup] = kid
+    best: Dict[Tuple, str] = {}
+    for r in list(G.rationales.values()):
+        sig = (r.target, r.relation, tuple(sorted(r.premises)))
+        other = best.get(sig)
+        if other is None:
+            best[sig] = r.id
+            continue
+        drop, keep_id = (r.id, other) if r.strength <= G.rationales[other].strength else (other, r.id)
+        best[sig] = keep_id
+        for rr in G.rationales.values():  # a rationale may cite the dropped one as a premise
+            rr.premises = [keep_id if p == drop else p for p in rr.premises]
+        G.remove(drop)
+        if rep is not None:
+            rep.add("DUPLICATE_LINK", drop, f"collapsed into {keep_id}", "warning")
+    return merged
 
 
 def calibrate_mnm_exclusions(G: ReasoningGraph, min_strength: float = 0.9, same=None, readout=None) -> int:

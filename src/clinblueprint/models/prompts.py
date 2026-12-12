@@ -50,12 +50,12 @@ LINK_SYSTEM = """You update a clinical reasoning graph when a new finding arrive
 LINK_USER = """Current reasoning graph:
 {graph}
 
-Candidate diagnoses:
+Candidate diagnoses (copy names exactly):
 {candidates}
 
 New finding ({source}): "{finding}"
 
-Return a JSON list of links: [{{"category": "...", "leaf": "...", "relation": "supports|refutes", "strength": 0.0-1.0, "claim": "..."}}]"""
+Return JSON {{"links": [{{"leaf": "<candidate diagnosis name>", "relation": "supports|refutes", "strength": 0.0-1.0, "claim": "..."}}]}} with one link per candidate the finding bears on, or {{"links": []}} if it bears on none."""
 
 REPAIR_USER = """The reasoning-graph node below failed a check ({problem}).
 Node: {node}
@@ -174,6 +174,27 @@ def cot_messages(note: str, candidates: Optional[Sequence[str]] = None) -> List[
     block = ("Candidate diagnoses:\n" + "\n".join(f"- {c}" for c in candidates) + "\n\n") if candidates else ""
     return [{"role": "system", "content": COT_SYSTEM},
             {"role": "user", "content": COT_USER.format(note=note, candidates_block=block)}]
+
+
+SCT_SYSTEM = ("You are an experienced emergency physician answering a Script Concordance Test item. "
+              "Answer with a single integer from -2 to 2.")
+SCT_USER = """Case: {vignette}
+{earlier_block}
+If you were thinking of: {hypothesis}
+and then you find: {new_info}
+this hypothesis becomes:
+-2 much less likely, -1 less likely, 0 neither more nor less likely, 1 more likely, 2 much more likely.
+Answer with the integer only."""
+
+
+def sct_likert_messages(vignette: str, hypothesis: str, new_info: str,
+                        earlier: Optional[Sequence[str]] = None) -> List[Dict[str, str]]:
+    """Direct SCT question (free-text comparator for graph-mediated updating). ``earlier``: findings already
+    revealed at previous timesteps, so the model sees the same accumulated evidence as the graph system."""
+    block = ("Findings already known:\n" + "\n".join(f"- {e}" for e in earlier) + "\n") if earlier else ""
+    return [{"role": "system", "content": SCT_SYSTEM},
+            {"role": "user", "content": SCT_USER.format(vignette=vignette, earlier_block=block,
+                                                        hypothesis=hypothesis, new_info=new_info)}]
 
 
 def teacher_messages(case: str, reasoning: str, final_dx: str, kg_text: Optional[str]) -> List[Dict[str, str]]:

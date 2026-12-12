@@ -102,3 +102,29 @@ def test_linear_readout_respects_signs(toy_graph, kg):
     assert w["support_leaf"] >= 0 and w["refute_leaf"] <= 0 and w["support_anc"] >= 0 and w["refute_anc"] <= 0
     assert w["drafted"] == 0 and w["log_drafter_p"] == 0
     assert rep.accuracy == 1.0
+
+
+def test_duplicate_diagnoses_merge_and_identical_links_collapse():
+    """F1 (audit A6): one node per diagnosis; identical links keep the strongest."""
+    from clinblueprint.schema import ReasoningGraph
+    from clinblueprint.schema.graph import Relation
+
+    note = "Pleuritic chest pain. D-dimer elevated. Tachycardia."
+    G = ReasoningGraph(case_id="dup")
+    for oid, t in (("O1", "Pleuritic chest pain"), ("O2", "D-dimer elevated"), ("O3", "Tachycardia")):
+        G.add(Observation(id=oid, text=t))
+    G.add(Diagnosis(id="D1", category="open", leaf="Pulmonary embolism"))
+    G.add(Diagnosis(id="D2", category="open", leaf="pulmonary  embolism."))
+    G.add(Diagnosis(id="D3", category="open", leaf="Pneumonia"))
+    G.add(Rationale(id="R1", premises=["O2"], claim="", target="D1", relation=Relation.SUPPORTS, strength=0.6))
+    G.add(Rationale(id="R2", premises=["O2"], claim="", target="D2", relation=Relation.SUPPORTS, strength=0.9))
+    G.add(Rationale(id="R3", premises=["O1"], claim="", target="D2", relation=Relation.SUPPORTS, strength=0.5))
+    G.add(Rationale(id="R4", premises=["O3"], claim="", target="D3", relation=Relation.SUPPORTS, strength=0.3))
+    G2, rep = check_graph(G, note, None)
+    assert set(G2.diagnoses) == {"D1", "D3"} and rep.merged == {"D2": "D1"}
+    pe = G2.rationales_for("D1")
+    assert sorted(r.id for r in pe) == ["R2", "R3"]                  # R1 duplicated R2's link; the stronger kept
+    assert max(r.strength for r in pe) == 0.9
+    assert rep.codes()["DUPLICATE_DIAGNOSIS"] == 1 and rep.codes()["DUPLICATE_LINK"] == 1
+    G3, rep3 = check_graph(G, note, None, merge_duplicates=False)
+    assert len(G3.diagnoses) == 3 and not rep3.merged

@@ -75,12 +75,18 @@ def main(cfg: Dict[str, Any]) -> None:
     if cfg.get("er_reason_dir") and Path(cfg["er_reason_dir"]).exists():
         from clinblueprint.data.er_reason import load_er_reason_cases, load_er_reason_sct
 
-        cases = load_er_reason_cases(cfg["er_reason_dir"], cfg.get("er_reason_input_mode", "one_liner_plus_history"))
+        from collections import Counter
+
+        mode = cfg.get("er_reason_input_mode", "one_liner_plus_prior_years")
+        cases = load_er_reason_cases(cfg["er_reason_dir"], mode)
         write_jsonl(out / "er_reason.records.jsonl", [r.model_dump(mode="json") for r in cases])
-        items = load_er_reason_sct(cfg["er_reason_dir"])
+        sct_stats: Counter = Counter()
+        items = load_er_reason_sct(cfg["er_reason_dir"], sct_stats)
         write_jsonl(out / "er_reason.sct.jsonl", [i.model_dump(mode="json") for i in items])
-        report["er_reason"] = {"cases": len(cases), "sct_items": len(items),
-                               "label_in_input": sum(bool(c.meta.get("label_in_input")) for c in cases)}
+        report["er_reason"] = {"cases": len(cases), "input_mode": mode, "sct_items": len(items),
+                               "label_in_input": sum(bool(c.meta.get("label_in_input")) for c in cases),
+                               "sct_items_with_gold": sum(i.gold_update is not None for i in items),
+                               "sct_match": dict(sct_stats)}
 
     if cfg.get("mimic_cdm_dir") and Path(cfg["mimic_cdm_dir"]).exists():
         from clinblueprint.data.mimic_cdm import load_mimic_cdm

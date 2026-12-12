@@ -1,0 +1,20 @@
+# Claim A on ER-Reason SCT (UCSF ED, 194 physician-annotated encounters), public v0.1 adapter.
+# Local only: credentialed text goes to the localhost vLLM student server (scripts/serve_student.sh),
+# never to a hosted API (LocalChatClient -> compliance.guard.assert_local).
+#   clinblueprint evaluate-sct --config configs/eval/sct_er_reason_v0_1.yaml
+provenance: physionet
+output_dir: outputs/eval/sct_er_reason_v0_1
+sct_items: data/processed/er_reason/er_reason.sct.jsonl
+dev_frac: 0.3          # patients used only to fit the Likert thresholds of graph systems
+seed: 0
+kg_dir: null           # open-ended differentials
+systems:
+  - {type: clinblueprint, name: cb_v0_1, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: base_graph, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: direct_likert, name: base_direct,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}

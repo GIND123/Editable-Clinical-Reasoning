@@ -6,6 +6,19 @@ ClinBlueprint is a small (4–8B), locally run clinical language model. Its diag
 
 Target venue: *Nature Machine Intelligence* (Article). If you are the clinician co-author, start with **[CLINICAL.md](CLINICAL.md)**.
 
+**Current status (12 December 2026)**
+- **Released:** [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1), a Qwen3-4B LoRA trained only on public CC BY case reports.
+- **First results do not yet support the thesis.** Answering in free text still beats reasoning through the graph:
+
+  | Test | Free text (untuned Qwen3-4B) | v0.1 graph |
+  |---|---|---|
+  | Belief updating, ER-Reason (559 items; κ against physicians) | **0.46** | 0.24 |
+  | Belief updating, SCT-Bench public (46 diagnostic items; panel credit) | **0.38** | 0.22 |
+  | Hospital notes, DiReCT (507 cases; top-1) | **20.9%** | 17.4% |
+
+- **Main bottleneck:** the step that links a new finding to the differential was never trained. Training it (F18) comes next, then the Phase 1 readout and evaluation fixes and the Phase 2 retrain (3 seeds, Qwen3-8B, MedGemma).
+- Details are in [NMI_GAP_ANALYSIS.md §8](docs/NMI_GAP_ANALYSIS.md#8-progress-9-december-2026), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
+
 ---
 
 ## Contents
@@ -458,7 +471,7 @@ clinician/                              task instructions (01–05), study proto
 paper/                                  main.tex, references.bib, FIGURE_PLAN.md, presubmission_enquiry.md
 docs/                                   IDEA, ARCHITECTURE, DATASETS, TRAINING, EVALUATION, MECHANISTIC,
                                         DECISION_GATES, COMPLIANCE, EXPERIMENTS, REVIEWER_FAQ, LITERATURE_SEARCH_LOG,
-                                        DATA_AUDIT, CLINICAL_ALIGNMENT_AUDIT
+                                        DATA_AUDIT, CLINICAL_ALIGNMENT_AUDIT, NMI_GAP_ANALYSIS
 data/ · outputs/                        git-ignored (README placeholders only)
 ```
 
@@ -466,25 +479,27 @@ data/ · outputs/                        git-ignored (README placeholders only)
 
 | Status | Components |
 |---|---|
-| **Implemented and unit-tested on CPU** (35 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade; hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver; compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
-| **Implemented, needs a GPU run and real data** | Backbone loading; drafter; verbaliser; candidate scoring; graph SFT; CoT-SFT; validator training; faithfulness head; DPO; silver generation; draft corpus; CoT, note-edit, in-context and counterfactual multi-agent systems; local LLM judge; full mechanistic suite; real-dataset loaders (formats verified against official repositories but not yet run on downloaded files) |
-| **To build** | Clinician-study web interface (interactive graph editing; the participant instructions describe it); figure scripts (`paper/figures/make_fig*.py`); TRL GRPO wrapper (rewards exist); ITCR stop-only baseline; CoT text-update comparator for sequential SCT (ER-Reason `sct.py` protocol run with a local model) |
+| **Implemented and unit-tested on CPU** (60 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade, including merging of duplicate diagnoses (F1); hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); tie reporting (F2); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver with a patient-grouped dev/test split; Likert parsing; guided link step; ER-Reason 1.1.0 loader (gold alignment, prior-year leakage control, patient groups); compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
+| **Run on real data** | Loaders for DiReCT, MedCaseReasoning, PMC-CR, MIMIC-IV-Ext-CDM, MIMIC-IV-Note, ER-Reason 1.1.0 and SCT-Bench public ([DATA_AUDIT.md](docs/DATA_AUDIT.md)); silver generation with the local teacher; graph SFT (v0.1, released); drafter served with vLLM; local LLM judge; public evaluation and model card; sequential SCT on ER-Reason and SCT-Bench public; free-text Likert comparator for SCT; DiReCT hospital-note evaluation; A6 analysis scripts (`scripts/analysis/`) |
+| **Implemented, needs a GPU run and real data** | Verbaliser; candidate scoring; CoT-SFT (smoke run only); validator training; faithfulness head; DPO; note-edit, in-context and counterfactual multi-agent systems; full mechanistic suite |
+| **To build** | Link-step training targets (F18); hierarchical DiReCT scoring (F9); staged-disclosure benchmark (F11); clinician-study web interface (interactive graph editing; the participant instructions describe it); figure scripts (`paper/figures/make_fig*.py`); TRL GRPO wrapper (rewards exist); ITCR stop-only baseline |
 
 ## 18. Verification checklist
 
 Do these before real runs and before submission:
 
 **Data**
-- [ ] PhysioNet versions and folder names (DiReCT 1.0.0, ER-Reason 1.1.0, CDM 1.1, MIMIC-IV-Note 2.2, MIMIC-IV 3.1, MedNLI) in `download_physionet.sh` / `prepare.yaml`.
-- [ ] Whether DiReCT file names carry note ids. If not, run `link_direct_subjects.py`.
-- [ ] MedCaseReasoning PMCID field name; HF split loading.
-- [ ] Match ER-Reason's `final_diagnosis.py` input protocol; check the Contributor Review licence terms.
-- [ ] MIMIC-CDM `lab_test_mapping.csv` label column.
-- [ ] SCT-Bench file format (`convert_sct_bench.py` column mapping).
+- [x] PhysioNet versions verified on the downloaded files: DiReCT 1.0.0, ER-Reason 1.1.0, CDM 1.1, MIMIC-IV-Note 2.2, MIMIC-IV 2.2 (primary for joins) and 3.1 ([DATA_AUDIT.md](docs/DATA_AUDIT.md)). MedNLI is optional and absent.
+- [x] DiReCT note ids: all 507 retained cases carry a MIMIC note id.
+- [x] MedCaseReasoning `pmcid` field and HF splits.
+- [ ] Match ER-Reason's `final_diagnosis.py` input protocol; check the Contributor Review licence terms. The final-diagnosis protocol is not yet run.
+- [x] MIMIC-CDM lab mapping (missing item ids are skipped).
+- [x] SCT-Bench public format (`scripts/data/convert_sct_bench_public.py`). The held-out format is unknown until the DUA is granted.
 - [ ] MultiCaRe column names.
+- [ ] AHRQ CCSR download (the site times out from the compute host; download in a browser to `data/raw/ccsr/`).
 
 **Models and tooling**
-- [ ] MedGemma 1.5 4B model id and licence; pin all model revisions.
+- [ ] MedGemma 4B model id and licence: gated; accept Google's licence on Hugging Face before download. Qwen3-4B and Qwen3-8B revisions are pinned.
 - [ ] circuit-tracer transcoder set names and graph API fields; Gemma Scope 2 SAELens release / `sae_id`; attention-knockout support in the installed transformers (`check_tooling.py`).
 
 **Results and literature**
@@ -512,6 +527,7 @@ Do these before real runs and before submission:
 | [docs/REVIEWER_FAQ.md](docs/REVIEWER_FAQ.md) | Anticipated objections |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Data governance and releases |
 | [docs/CLINICAL_ALIGNMENT_AUDIT.md](docs/CLINICAL_ALIGNMENT_AUDIT.md) | Does the pipeline reason like a clinician? Stage mapping, patient perspective, real vs synthetic data, scorecard, audit log |
+| [docs/NMI_GAP_ANALYSIS.md](docs/NMI_GAP_ANALYSIS.md) | Step-by-step comparison of v0.1 with the clinical procedure, where accuracy is lost, and what NMI still needs (audit A6) |
 | [docs/LITERATURE_SEARCH_LOG.md](docs/LITERATURE_SEARCH_LOG.md) | PubMed / medRxiv / GitHub verification log with DOIs |
 | [benchmark/clinedit_faith/](benchmark/clinedit_faith/) | Benchmark spec, datasheet, schemas |
 | [clinician/](clinician/) | Clinician tasks and study documents |

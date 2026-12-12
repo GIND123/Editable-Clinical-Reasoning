@@ -79,6 +79,7 @@ The user requirement was explicit: do not rely on synthetic data. Every training
 | A3 Silver graphs | After the teacher run | Scorecard on silver graphs; manual review of a sample; clinician Task 3 (**C**) |
 | A4 Trained model | After each training run | Scorecard on model-drafted graphs for held-out cases; failure analysis of dangerous misses |
 | A5 Release | Before any public upload | Model-card claims checked against evidence; C1 and C10 gates; public-data guard |
+| A6 Procedure review | After each released model | Step-by-step comparison with the clinical procedure; where accuracy is lost; medical validity of links; readout logic; safety-list coverage ([NMI_GAP_ANALYSIS.md](NMI_GAP_ANALYSIS.md)) |
 
 ## 6. Scorecard indicators
 
@@ -327,10 +328,34 @@ The card is generated from the run summary, the evaluation report and the failur
 | Leak-free subset | String checks and the LLM leak judge (MedCaseReasoning test: `leak_verdicts`; PMC-CR: leaky cases dropped at build) | Verified |
 | Must-not-miss calibration counts | `sft_summary.json` → `data_report.mnm_exclusions` | Verified: 1,332 of 3,279 |
 | Base model revision | Pinned in the released `adapter_config.json` (`revision`) and `prompt_template.json` | Verified |
-| Code, readout and editing tools at the GitHub link | The pushed repository predates prompt v3 and the pertinent-negative premise fix, so its checks prune rationales built on absent findings | **Open (E)**: push the code. The card states the code date behind its results |
+| Code, readout and editing tools at the GitHub link | The pushed repository predated prompt v3 and the pertinent-negative premise fix, so its checks pruned rationales built on absent findings | **Done (E)**: merged into `main` on 30 Nov 2026 (pull request #1, merge commit `a324976`). The card states the code date behind its results |
 | Must-not-miss figures and the check described under *How to use* | `calibrate_mnm_exclusions(..., readout=...)` in `public_eval.score_case` for every graph system (`mnm_exclusion_min_strength: 0.9` in `configs/eval/public_eval.yaml`); accuracy identical with and without it (checked) | Verified |
 | `inference_example.py` runs as published | Run from the staged release folder (offline, local paths) on a temporal test case: valid graph, output identical to vLLM greedy decoding, grounding 1.0 after the checks | Verified |
 | Plain greedy decoding fails on 3–6% of cases | `usability_unguided.json` (first 300 cases of each test set), rendered on the card | Verified |
 | Results, scorecard, dangerous misses, subgroups | Rendered from the report files, never typed | Generated |
 
 **Published** 28 Nov 2026 as [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1) (public, first commit `ca92b267ff12`). The uploaded adapter's SHA-256 matches the trained adapter. The published `inference_example.py`, downloaded and run without a token as an anonymous user would, reproduced the local output exactly.
+
+### A6: clinical-procedure review and NMI gap analysis (30 Nov 2026)
+
+The released v0.1 outputs were checked step by step against the clinical procedure (Section 1), without retraining. Full tables, fixes F1–F17 and the plan are in [NMI_GAP_ANALYSIS.md](NMI_GAP_ANALYSIS.md); scripts are in `scripts/analysis/`. Figures marked † were graded by the local judge model and need clinician confirmation (F17, **C**).
+
+1. **Hypothesis generation is the main failure.** The published diagnosis is anywhere in the differential in 26% of cases. When present, the readout ranks it first about half the time (0.50 and 0.48; untuned 0.43 and 0.37). Fine-tuning improved ranking, not generation.
+2. **Evidence links:** 62–70% are medically sound†, against 87% in the training targets. Refutations are the weakest (34–42% not correct), mostly negative tests treated as rule-outs. Strength is defined only for ruling in, so no rule ties rule-out strength to test sensitivity. No hard check tests the medical truth of a link.
+3. **Readout logic.**
+   - A diagnosis is written twice, and its evidence counted twice, in 10–16% of graphs.
+   - The top two scores tie in 11–14%.
+   - Probabilities are overconfident (ECE 0.41–0.47).
+   - Fixing the aggregation changes top-1 by at most 0.5 points, so these are correctness fixes, not accuracy levers.
+4. **Safety lists are incomplete.** A draft extension (arrhythmia, poisoning, status epilepticus, GI bleeding, malaria, oncological and other emergencies; pending **C**) raises emergencies from 115 to 154 and silent class misses from 42 to 63 (untuned: 64). The model flags the emergency in 7–10% of these cases (untuned 29–36%) and lists no must-not-miss item in 7–8% of graphs. Cancer is not tracked: in 8–22 malignant cases per set no malignancy is named.
+5. **Graded closeness (Bond scale)†.** The top-1 is exact or very close in 32% and 45% of cases, top-3 in 43% and 57%. Free-text reasoning still leads at top-1 by about 6 points (CI excludes 0). The "without losing accuracy" clause of the thesis does not yet hold.
+
+Actions:
+- Phase 1 (no retraining): readout and check fixes (F1–F4, F6, F9), a link-validity flag (F7), like-for-like baselines (F14), a fairness swap test (F15), DiReCT and SCT-Bench runs, and the matched CoT-SFT baseline.
+- Phase 2 (v0.2), prompt v4:
+  - rule-out strength by sensitivity (F5);
+  - clinically diverse differentials (F8);
+  - complaint-indexed must-not-miss lists and harm tiers (F10, **C**);
+  - linking may add hypotheses (F12).
+- Then filter the training targets by link validity, and run 3 seeds, 8B and a second family.
+- **C**: label and cut-point audit (F16), judge validation (F17), the emergency list and harm tiers, the must-not-miss lists, the list of tests that cannot rule out, and the problem-representation decision (F13).

@@ -1,0 +1,7 @@
+# ER-Reason 1.1.0 only (PhysioNet, local only). Writes er_reason.{records,sct}.jsonl and prepare_report.json.
+#   clinblueprint prepare-data --config configs/data/prepare_er_reason.yaml
+output_dir: data/processed/er_reason
+er_reason_dir: data/raw/physionet/er-reason
+# History notes only from calendar years before the visit: the history columns include same-admission
+# notes and contain the ED diagnosis for 17% of encounters (docs/DATA_AUDIT.md, 9 Dec 2026).
+er_reason_input_mode: one_liner_plus_prior_years

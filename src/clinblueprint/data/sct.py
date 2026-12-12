@@ -17,11 +17,13 @@ class SCTItem(BaseModel):
     hypothesis: str
     new_info: str
     gold_update: Optional[int] = Field(default=None, ge=-2, le=2)  # consensus / modal answer
-    panel: Optional[Dict[int, int]] = None   # answer -> number of panel experts (aggregate scoring)
+    panel: Optional[Dict[int, float]] = None  # answer -> panel experts or published credit (aggregate scoring)
     timestep: Optional[int] = None
     differential: List[str] = Field(default_factory=list)  # fixed list to re-rank (ER-Reason)
     gold_ranking: Optional[List[str]] = None
     physician_rationale: Optional[str] = None
+    group_id: Optional[str] = None  # patient (or shared stem) key: dev/test splits and bootstrap clusters group by it
+    item_type: Optional[str] = None  # diagnosis | investigation | management (graph systems score diagnosis items)
     source: str = "sct"
     provenance: str = "dua"
 
@@ -38,6 +40,6 @@ def load_sct_jsonl(path: str | Path, source: str = "sct_bench", provenance: str 
         d.setdefault("source", source)
         d.setdefault("provenance", provenance)
         if d.get("panel"):
-            d["panel"] = {int(k): int(v) for k, v in d["panel"].items()}
+            d["panel"] = {int(k): float(v) for k, v in d["panel"].items()}
         out.append(SCTItem(**d))
     return out
