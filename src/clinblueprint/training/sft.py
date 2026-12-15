@@ -45,7 +45,8 @@ def build_examples(corpus, kg, cfg: Dict[str, Any]) -> list:
         if rng.random() < cfg.get("verbalizer_fraction", 0.5):
             exs.append(verbalizer_example(G, ro(G)))
         if link_frac > 0 and link_rng.random() < link_frac:
-            ex = link_example(rec, G, link_rng, cfg.get("link_p_empty", 0.1), cfg.get("link_p_refute", 0.3))
+            ex = link_example(rec, G, link_rng, cfg.get("link_p_empty", 0.1), cfg.get("link_p_refute", 0.3),
+                              cfg.get("link_p_focus", 0.0))
             if ex is not None:
                 exs.append(ex)
     rng.shuffle(exs)
@@ -114,11 +115,12 @@ def main(cfg: Dict[str, Any]) -> None:
         corpus = [c for i, c in enumerate(corpus) if i not in dev_ids]
     print(f"[sft] data: {data_report} -> train {len(corpus)}, dev {len(dev)}", flush=True)
     exs = build_examples(corpus, kg, cfg)
-    links = [json.loads(e.completion)["links"] for e in exs if e.kind == "link"]
+    links = [json.loads(e.completion)["links"] for e in exs if e.kind in ("link", "link_focus")]
     if links:
         data_report["link_examples"] = {"n": len(links), "empty": sum(not x for x in links),
                                         "with_refute": sum(any(l["relation"] == "refutes" for l in x) for x in links),
-                                        "n_links": sum(len(x) for x in links)}
+                                        "n_links": sum(len(x) for x in links),
+                                        "focused": sum(e.kind == "link_focus" for e in exs)}
 
     bcfg = from_dict(cfg["model"])
     tok = load_tokenizer(bcfg)

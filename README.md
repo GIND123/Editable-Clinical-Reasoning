@@ -6,7 +6,7 @@ ClinBlueprint is a small (4–8B), locally run clinical language model. Its diag
 
 Target venue: *Nature Machine Intelligence* (Article). If you are the clinician co-author, start with **[CLINICAL.md](CLINICAL.md)**.
 
-**Current status (14 December 2026)**
+**Current status (15 December 2026)**
 - **Released:** [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1), a Qwen3-4B LoRA trained only on public CC BY case reports.
 - **Two model families:** Qwen3-4B and MedGemma 2 4B (E4B). MedGemma 2 was trained on MedCaseReasoning, PMC-OA and MIMIC-IV-Note, so for it only ER-Reason and SCT-Bench are clean tests.
 - **Belief updating (Claim A).** Agreement with physicians' updates on ER-Reason (κ, 559 items), and expert-panel credit on SCT-Bench public (46 items). The reference is each model's own free-text answer after brief reasoning:
@@ -17,19 +17,22 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   | Graph (v0.1 / untuned) | 0.24 | 0.44 | 0.22 | 0.26 |
   | Graph with a trained link step (F18) | 0.35 | 0.34 | 0.33 | 0.29 |
   | Graph whose link step is told the asked hypothesis (F19, exploratory) | **0.47** (with F18) | **0.54** (untuned) | 0.37 (with F18) | 0.38 (with F18) |
+  | F19 with link training v2 (F18 v2) | 0.45 | 0.53 | 0.44 | 0.48 |
+
+  SCT-Bench credit above uses Likert thresholds fitted on 8 public stems. With thresholds carried over from ER-Reason, as pre-registered, the F19 graphs in this table score 0.37–0.52, and every one stays below its free text.
 
 - **What this means so far:**
   - **ER-Reason.** Once the link step is told which hypothesis is being asked (F19), the graph matches free text in both families: MedGemma 2 κ 0.54 against 0.47, direction +4.7 points [+0.6, +8.5]. F19 was devised after seeing ER-Reason results, so it must be confirmed on held-out SCT-Bench items.
-  - **SCT-Bench.** The graph still trails free text in both families.
-  - **F18.** Link-step training helps Qwen3-4B but hurts MedGemma 2, because its targets teach sparse linking.
-- **Hospital notes, DiReCT (507 cases, top-1):** free text 20.9%, v0.1 graph 17.4%, F18 graph 18.9% (Qwen3-4B). The graph's main loss is choosing the principal problem (F21).
+  - **SCT-Bench.** The graph still trails free text in both families. The closest is MedGemma 2 F18 v2 + F19 at −0.04 credit [−0.22, +0.14]. With 21 stems the public set cannot tell "level" from "worse".
+  - **Link training.** F18 helped Qwen3-4B and hurt MedGemma 2, because its targets taught sparse linking. F18 v2 repairs MedGemma 2 but beats F19 alone in neither family.
+  - **Where the graph fails (F22).** On ER-Reason, when the graph links the finding to the asked hypothesis, it gets the direction right at least as often as free text on the same items. The main error is not linking. On SCT-Bench, Qwen3-4B's links also point the wrong way more often.
+- **Hospital notes, DiReCT (507 cases, top-1):** free text 20.9%, v0.1 graph 17.4%, F18 graph 18.9%, F18 v2 graph 17.9% (Qwen3-4B). The exact principal diagnosis is missing from about 70% of the graphs, so the main loss is generating it, not ranking it. Re-ranking by note section (F21) did not help.
 - **Next:**
-  - denser link targets (F18 v2);
-  - why SCT-Bench links disagree with the panel (F22);
-  - principal problem (F21);
-  - confirming F19 on the held-out SCT-Bench set (DUA);
+  - confirm F19 on the held-out SCT-Bench set (DUA), under the draft pre-registration [PREREG_SCT_HELDOUT.md](docs/PREREG_SCT_HELDOUT.md);
+  - fix its margin δ against the held-out set's size;
+  - an explicit problem representation and broader hypothesis generation for hospital notes (F13, F8, F21), after clinician sign-off on the design;
   - clinician sign-offs.
-- Details are in [NMI_GAP_ANALYSIS.md §9](docs/NMI_GAP_ANALYSIS.md#9-progress-14-december-2026-medgemma-2-and-the-trained-link-step) (§8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
+- Details are in [NMI_GAP_ANALYSIS.md §9](docs/NMI_GAP_ANALYSIS.md#9-progress-14-december-2026-medgemma-2-and-the-trained-link-step) (§9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
 
 ---
 
@@ -340,7 +343,7 @@ Details: [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 git clone https://github.com/GIND123/Editable-Clinical-Reasoning && cd Editable-Clinical-Reasoning
 python -m venv .venv && source .venv/bin/activate          # Python >= 3.10
 pip install -e ".[dev]"                                    # core: CPU only
-pytest                                                     # 35 tests on synthetic fixtures
+pytest                                                     # 69 tests on synthetic fixtures
 python examples/toy_demo.py                                # edit propagation / flag / override / invariance
 
 # GPU host (one 48 GB card)
@@ -477,7 +480,7 @@ scripts/mech/       check_tooling.py
 scripts/            check_access.py · export_audit_sheets.py · run_pipeline.sh · serve_teacher.sh · serve_student.sh
 scripts/release/    push_public_model.py (gated Hugging Face release with generated model card)
 examples/toy_demo.py                    synthetic end-to-end demo
-tests/                                  35 unit tests + synthetic fixtures (DiReCT-format case, toy KG)
+tests/                                  69 unit tests + synthetic fixtures (DiReCT-format case, toy KG)
 benchmark/clinedit_faith/               spec, datasheet, JSON schemas
 clinician/                              task instructions (01–05), study protocol, pre-registration, rater instructions
 paper/                                  main.tex, references.bib, FIGURE_PLAN.md, presubmission_enquiry.md
@@ -491,10 +494,10 @@ data/ · outputs/                        git-ignored (README placeholders only)
 
 | Status | Components |
 |---|---|
-| **Implemented and unit-tested on CPU** (68 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade, including merging of duplicate diagnoses (F1); hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); tie reporting (F2); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver with a patient-grouped dev/test split; Likert parsing; guided link step; ER-Reason 1.1.0 loader (gold alignment, prior-year leakage control, patient groups); compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
-| **Run on real data** | Loaders for DiReCT, MedCaseReasoning, PMC-CR, MIMIC-IV-Ext-CDM, MIMIC-IV-Note, ER-Reason 1.1.0 and SCT-Bench public ([DATA_AUDIT.md](docs/DATA_AUDIT.md)); silver generation with the local teacher; graph SFT (v0.1, released); drafter served with vLLM; local LLM judge; public evaluation and model card; sequential SCT on ER-Reason and SCT-Bench public; free-text Likert comparators for SCT (answer only, constrained to −2…2, brief reasoning then answer); DiReCT hospital-note evaluation; hierarchical DiReCT scoring (F9); link-step training (F18) on Qwen3-4B and MedGemma 2; hypothesis-focused linking (F19); MedGemma 2 serving and LoRA training (`scripts/run_link_phase2.sh`); A6 analysis scripts (`scripts/analysis/`) |
+| **Implemented and unit-tested on CPU** (69 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade, including merging of duplicate diagnoses (F1); hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); tie reporting (F2); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver with a patient-grouped dev/test split; Likert parsing; guided link step; ER-Reason 1.1.0 loader (gold alignment, prior-year leakage control, patient groups); compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
+| **Run on real data** | Loaders for DiReCT, MedCaseReasoning, PMC-CR, MIMIC-IV-Ext-CDM, MIMIC-IV-Note, ER-Reason 1.1.0 and SCT-Bench public ([DATA_AUDIT.md](docs/DATA_AUDIT.md)); silver generation with the local teacher; graph SFT (v0.1, released); drafter served with vLLM; local LLM judge; public evaluation and model card; sequential SCT on ER-Reason and SCT-Bench public; free-text Likert comparators for SCT (answer only, constrained to −2…2, brief reasoning then answer); DiReCT hospital-note evaluation; hierarchical DiReCT scoring (F9); link-step training (F18, F18 v2) on Qwen3-4B and MedGemma 2; hypothesis-focused linking (F19); SCT error decomposition (F22); principal-problem readout rules and headroom (F21, exploratory); MedGemma 2 serving and LoRA training (`scripts/run_link_phase2.sh`); A6 analysis scripts (`scripts/analysis/`) |
 | **Implemented, needs a GPU run and real data** | Verbaliser; candidate scoring; CoT-SFT (smoke run only); validator training; faithfulness head; DPO; note-edit, in-context and counterfactual multi-agent systems; full mechanistic suite |
-| **To build** | Denser link targets (F18 v2); principal problem (F21); SCT-Bench disagreement analysis (F22); staged-disclosure benchmark (F11); clinician-study web interface (interactive graph editing; the participant instructions describe it); figure scripts (`paper/figures/make_fig*.py`); TRL GRPO wrapper (rewards exist); ITCR stop-only baseline |
+| **To build** | Drafted principal problem / problem representation (F21, F13); staged-disclosure benchmark (F11); clinician-study web interface (interactive graph editing; the participant instructions describe it); figure scripts (`paper/figures/make_fig*.py`); TRL GRPO wrapper (rewards exist); ITCR stop-only baseline |
 
 ## 18. Verification checklist
 

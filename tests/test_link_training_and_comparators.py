@@ -50,6 +50,22 @@ def test_link_example_holds_out_a_clean_finding_and_its_links():
     assert "Pulmonary embolism\nPneumonia" in user or "Pneumonia\nPulmonary embolism" in user
 
 
+def test_link_example_focus_names_a_target_hypothesis():
+    from clinblueprint.training.examples import link_example
+
+    plain = link_example(_rec(), _graph(), random.Random(0), p_empty=0.0)
+    same = link_example(_rec(), _graph(), random.Random(0), p_empty=0.0, p_focus=0.0)
+    assert plain.messages == same.messages and plain.completion == same.completion   # v1 sample unchanged
+    ex = link_example(_rec(), _graph(), random.Random(0), p_empty=0.0, p_focus=1.0)
+    assert ex.kind == "link_focus" and ex.completion == plain.completion
+    leaves = {ln["leaf"] for ln in json.loads(ex.completion)["links"]}
+    user = ex.messages[1]["content"]
+    named = [leaf for leaf in leaves if f'The clinician is weighing "{leaf}"' in user]
+    assert len(named) == 1                                                      # one target hypothesis is named
+    empty = link_example(_rec(), _graph(), random.Random(0), p_empty=1.0, p_focus=1.0)
+    assert empty.kind == "link" and "weighing" not in empty.messages[1]["content"]   # never on empty targets
+
+
 def test_link_example_empty_target_and_no_example():
     from clinblueprint.training.examples import link_example
 

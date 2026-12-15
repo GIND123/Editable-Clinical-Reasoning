@@ -15,6 +15,10 @@ only aggregate numbers are written.
 
     python scripts/analysis/direct_hierarchical.py --eval-dirs outputs/eval/direct_v0_1 outputs/eval/direct_medgemma2 \
         --reference base_cot [--judge-endpoint http://127.0.0.1:8011/v1]
+
+``--tag-systems`` names each system ``<system>__<eval dir name>``, so the same system scored under different readout
+rules (F21: ``outputs/analysis/principal_problem/<rule>/``) can be compared pairwise, e.g.
+``--reference clinblueprint__base``.
 """
 
 from __future__ import annotations
@@ -118,6 +122,7 @@ def main() -> None:
     ap.add_argument("--judge-model", default="teacher")
     ap.add_argument("--concurrency", type=int, default=64)
     ap.add_argument("--no-judge", action="store_true", help="report from the cache only")
+    ap.add_argument("--tag-systems", action="store_true", help="name systems <system>__<eval dir name>")
     args = ap.parse_args()
 
     out = Path(args.out_dir)
@@ -130,7 +135,7 @@ def main() -> None:
         exact_cache = {(c["a"], c["b"]): c["same"] for c in iter_jsonl(d / "judge_cache.jsonl")} \
             if (d / "judge_cache.jsonl").exists() else {}
         for name, rows in system_rows(d).items():
-            systems[name] = (rows, exact_cache)
+            systems[f"{name}__{d.name}" if args.tag_systems else name] = (rows, exact_cache)
 
     cache = load_cache(cache_path)
     todo = {}

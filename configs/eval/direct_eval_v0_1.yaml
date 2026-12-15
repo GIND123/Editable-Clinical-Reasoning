@@ -29,6 +29,10 @@ systems:
     kind: graph
     server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_v0_2_link, temperature: 0.0, top_p: 1.0, top_k: -1,
              max_tokens: 4096, enable_thinking: false, concurrency: 96}
+  clinblueprint_f18v2:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
 judge:
   server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
            enable_thinking: false, concurrency: 64}

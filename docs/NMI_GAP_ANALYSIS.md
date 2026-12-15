@@ -237,6 +237,24 @@ python scripts/analysis/bond_scale.py judge && python scripts/analysis/bond_scal
 python scripts/analysis/rationale_validity.py judge && python scripts/analysis/rationale_validity.py report       # 3.3 (†)
 ```
 
+Sections 9.4–9.9 (training and evaluation runs: `bash scripts/run_link_phase2.sh [stages]`):
+
+```bash
+E=outputs/eval/sct_er_reason_medgemma2; B=outputs/eval/sct_bench_public_medgemma2
+python scripts/analysis/sct_paired.py $E/mg2_f18v2_focus.sct_rows.jsonl $E/medgemma2_direct_reasoned.sct_rows.jsonl   # paired, ER-Reason
+python scripts/analysis/sct_paired.py $B/mg2_f18v2_focus.sct_rows.jsonl $B/medgemma2_direct_reasoned.sct_rows.jsonl \
+    --a-thresholds-from $E/mg2_f18v2_focus.sct_rows.jsonl                     # SCT-Bench, pre-registered (ER-Reason) thresholds
+python scripts/analysis/sct_error_decomposition.py $B/mg2_f18v2_focus.sct_rows.jsonl \
+    --direct $B/medgemma2_direct_reasoned.sct_rows.jsonl --transfer-rows $E/mg2_f18v2_focus.sct_rows.jsonl   # 9.7 (F22)
+python scripts/analysis/direct_hierarchical.py --eval-dirs outputs/eval/direct_v0_1 outputs/eval/direct_medgemma2   # 9.4 (F9; teacher)
+P="python scripts/analysis/principal_problem.py --eval-dir outputs/eval/direct_v0_1 --eval-dir outputs/eval/direct_medgemma2"
+$P --systems clinblueprint clinblueprint_v0_2_link medgemma2_graph                                 # 9.9 readout rules (F21; teacher)
+$P --systems clinblueprint clinblueprint_v0_2_link clinblueprint_f18v2 medgemma2_graph --variants --ceiling   # 9.9 headroom
+O=outputs/analysis/principal_problem   # paired rule − base, per system (merge the hier_* caches into $O/hier_paired first)
+python scripts/analysis/direct_hierarchical.py --eval-dirs $O/base $O/presentation_first $O/background_discounted \
+    --tag-systems --reference clinblueprint__base --out-dir $O/hier_paired   # repeat per system: --reference <system>__base
+```
+
 ## 8. Progress, 9 December 2026
 
 ### 8.1 Done
@@ -369,7 +387,7 @@ Paired differences against the free-text baseline (v0.1 graph minus Qwen3-4B CoT
 
 For the base Qwen and MedGemma 2 graphs, the support gap is small (1.2 against 1.0, and 1.15 against 0.95), so their misranking comes mainly from elsewhere.
 
-**New item F21: principal problem.** The graph needs an explicit principal problem, the reason for presentation, that the readout ranks within. This links to the problem-representation decision (F13, **C**).
+**New item F21: principal problem.** The graph needs an explicit principal problem, the reason for presentation, that the readout ranks within. This links to the problem-representation decision (F13, **C**). Two readout rules and a headroom check are in §9.9.
 
 The MedGemma 2 graph leads its own free text at exact top-1 (+3.2 [−0.6, +6.7]) and at top-3, but shows the same category-level deficit. These figures are contaminated and serve as references only.
 
@@ -489,9 +507,210 @@ What these show, across both families:
 - **Free-text comparator variants matter for MedGemma 2.** Constrained to a bare integer, it scores far lower than when it reasons briefly first (κ 0.30 against 0.47 on ER-Reason). The reasoned variant stays the reference.
 
 Next steps this implies:
-- **F18 v2.** Link targets drawn from every rationale a finding supports, including multi-premise ones, so training does not teach sparse linking. Compare against "F19 only" as the simpler alternative.
-- **F22 (new): SCT-Bench analysis.** Find out why links made with F19 disagree with the expert panel: in sign, in size, or in the Likert mapping (the thresholds are fitted on the dev split).
+- **F18 v2.** Link training that does not teach sparse linking; compare it against "F19 only" as the simpler alternative. The design is revised in §9.7.
+- **F22 (new): SCT-Bench analysis.** Find out why links made with F19 disagree with the expert panel: in sign, in size, or in the Likert mapping (the thresholds are fitted on the dev split). Done in §9.7.
 - **Confirmation of F19** on the held-out SCT-Bench set (DUA) before any claim.
+
+### 9.7 F22: where graph-mediated SCT answers go wrong (15 December)
+
+`scripts/analysis/sct_error_decomposition.py` assigns every test item to one class:
+- **unlinked:** the new finding was not linked to the asked hypothesis, or its links cancel out (Δ = 0), so the answer is 0;
+- **linked, wrong sign;**
+- **linked, right sign:** split into exact and wrong magnitude;
+- **gold 0:** nothing to compare the sign against.
+
+It also re-scores each system with other Δ → Likert thresholds. The free-text reference's sign agreement is computed on the same items the graph linked.
+
+| Set | System | Unlinked | Linked, wrong sign | Linked, right sign | Sign agreement when linked: graph / free text, same items |
+|---|---|---|---|---|---|
+| ER-Reason (559) | Qwen3-4B F18 + F19 | 0.09 | 0.12 | 0.70 | 0.85 / 0.74 |
+| | MedGemma 2 untuned + F19 | 0.07 | 0.09 | 0.75 | 0.89 / 0.81 |
+| | MedGemma 2 F18 | 0.59 | 0.02 | 0.37 | 0.95 / 0.84 |
+| SCT-Bench (46) | Qwen3-4B F18 + F19 | 0.37 | 0.24 | 0.33 | 0.58 / 0.65 |
+| | MedGemma 2 untuned + F19 | 0.41 | 0.09 | 0.43 | 0.83 / 0.79 |
+| | MedGemma 2 F18 + F19 | 0.57 | 0.07 | 0.33 | 0.83 / 0.94 |
+
+SCT-Bench credit under three threshold choices: the dev split as reported; thresholds fitted on the same system's ER-Reason dev split; and thresholds fitted on the test items, an optimistic bound and not a result:
+
+| System | Dev (reported) | Transferred from ER-Reason | Test-fitted bound | Free-text reference |
+|---|---|---|---|---|
+| Qwen3-4B F18 + F19 | 0.37 | 0.39 | 0.40 | 0.43 |
+| MedGemma 2 untuned + F19 | 0.27 | 0.50 | 0.50 | 0.56 |
+| MedGemma 2 F18 + F19 | 0.38 | 0.47 | 0.48 | 0.56 |
+
+What this shows:
+- **When the graph links, it usually gets the direction right.** On ER-Reason, in both families, its sign agreement on linked items is higher than free text's on the same items: 0.85–0.95 against 0.74–0.84. On SCT-Bench, MedGemma 2's linked items agree as often as free text's. Qwen3-4B's do not (0.58 against 0.65): its links point the wrong way.
+- **The dominant error is not linking, and it has two forms.**
+  - **Untuned MedGemma 2 with F19** links the finding to other diagnoses instead of the one named: 100% of its unlinked SCT-Bench items, 83% on ER-Reason.
+  - **The trained models return no links at all:** MedGemma 2 F18 + F19 in 81% of its unlinked SCT-Bench items and 99% on ER-Reason. The training data teach this. In the 4,505 public silver graphs only half of a case's findings are linked to anything, so most findings carry no evidence.
+- **The SCT-Bench threshold fit is unstable.** It uses 18 dev items from 8 stems. With thresholds carried over from ER-Reason, MedGemma 2 untuned + F19 scores 0.50, against 0.27 under the reported protocol. Qwen3-4B barely moves: its limit is link direction, not the mapping. The 0.50 is post hoc and is not reported as a result. It does show that the confirmatory protocol must fix the SCT-Bench mapping in advance. `docs/PREREG_SCT_HELDOUT.md` does so: thresholds are fitted on the ER-Reason dev split.
+
+**F18 v2, revised design.** The failure is the empty link list, not too few links per finding: in the silver graphs 76% of linked findings support one diagnosis. So v2 changes two things, and keeps F20, single-premise targets only:
+- **Focus-consistent prompts.** In half of the examples the link prompt names one held-out hypothesis, as F19 does at inference, and the target links it.
+- **Fewer empty targets.** Their share drops from 0.1 to 0.05.
+
+Comparison: F18 v2 + F19 against untuned + F19 (F19 only), per family. Development figures are reported on ER-Reason test and SCT-Bench public, as before. The confirmatory test is the held-out set.
+
+### 9.8 F18 v2 results (15 December)
+
+`scripts/analysis/sct_paired.py` now also bootstraps SCT credit over stems, since SCT credit is the primary outcome in the pre-registration.
+
+**Qwen3-4B.** Same recipe, base model and splits as F18:
+- **Training data.** 6,567 examples, 2,439 of them link examples. Of the link examples, 1,131 name a focus hypothesis and 151 have an empty target.
+- **Loss.** Final training loss 0.149; held-out loss 0.182 (F18: 0.148 and 0.180).
+
+| Set | System | SCT credit | DxUpdate κ | Exact | Direction | Link coverage |
+|---|---|---|---|---|---|---|
+| ER-Reason (559) | F18 graph | — | 0.35 | 0.31 | 0.50 | 0.60 |
+| | F18 v2 graph | — | 0.35 | 0.33 | 0.53 | 0.64 |
+| | F18 graph + F19 | — | **0.47** | 0.41 | **0.74** | 0.92 |
+| | F18 v2 graph + F19 | — | 0.45 | 0.41 | 0.73 | **0.98** |
+| | free text, reasoned (reference) | — | 0.46 | 0.41 | 0.67 | — |
+| SCT-Bench (46) | F18 graph | 0.33 | −0.01 | 0.17 | 0.35 | 0.15 |
+| | F18 v2 graph | 0.35 | 0.08 | 0.22 | 0.39 | 0.28 |
+| | F18 graph + F19 | 0.37 | 0.03 | 0.24 | 0.43 | 0.63 |
+| | F18 v2 graph + F19 | **0.44** | 0.11 | **0.35** | 0.50 | 0.57 |
+| | free text, reasoned (reference) | 0.43 | **0.22** | 0.24 | **0.52** | — |
+
+Paired differences:
+
+| Set | Comparison | SCT credit | κ | Direction (points) |
+|---|---|---|---|---|
+| ER-Reason | F18 v2 − F18 | — | +0.01 [−0.04, +0.06] | +2.5 [−1.4, +6.3] |
+| ER-Reason | F18 v2 + F19 − F18 + F19 | — | −0.02 [−0.07, +0.03] | −0.9 [−4.0, +2.2] |
+| ER-Reason | F18 v2 + F19 − reference | — | −0.01 [−0.07, +0.06] | +5.9 [+1.5, +10.3] |
+| SCT-Bench | F18 v2 + F19 − F18 + F19 | +0.07 [−0.06, +0.20] | +0.08 [−0.11, +0.28] | +6.5 [−10.0, +22.5] |
+| SCT-Bench | F18 v2 + F19 − reference | +0.01 [−0.12, +0.13] | −0.11 [−0.34, +0.10] | −2.2 [−18.4, +12.5] |
+
+Error classes (F22) and the SCT-Bench threshold check:
+
+| Set | System | Unlinked | Linked, wrong sign | Linked, right sign | Credit: dev / ER-Reason thresholds |
+|---|---|---|---|---|---|
+| ER-Reason | F18 graph | 0.44 | 0.05 | 0.46 | — |
+| | F18 v2 graph | 0.41 | 0.08 | 0.47 | — |
+| | F18 v2 graph + F19 | 0.03 | 0.14 | 0.73 | — |
+| SCT-Bench | F18 graph + F19 | 0.37 | 0.24 | 0.33 | 0.37 / 0.39 |
+| | F18 v2 graph + F19 | 0.43 | 0.20 | 0.33 | 0.44 / 0.37 |
+
+What the Qwen3-4B run shows:
+- **Without F19, v2 barely changes how often the model links.** Coverage rises from 0.60 to 0.64 on ER-Reason and from 0.15 to 0.28 on SCT-Bench. 37% of ER-Reason items are still not linked to the asked hypothesis, against 40% for F18. Half of those get no links at all.
+- **With F19, v2 links almost every ER-Reason item (0.98), but κ does not rise.** The newly linked items (8% of the test set) are answered no better than before: exact 0.35 against 0.37, direction 0.58 against 0.54.
+- **The SCT-Bench gain does not survive the threshold check.** With dev thresholds, F18 v2 + F19 reaches credit 0.44, level with the reasoned free text (0.43). Its dev thresholds, |Δ| 0.05 and 1.0, are the same as F18 + F19's and happen to be the best possible on the test items. With thresholds carried over from ER-Reason, which is the pre-registered mapping, it scores 0.37, below F18 + F19's 0.39. Linked items still disagree with the panel in sign more often than free text does (0.63 against 0.71 on the same items).
+- **Reading.** For Qwen3-4B, F18 v2 is not better than F18. F19 accounts for nearly all of the gain.
+
+**MedGemma 2.** Same 6,567 examples and settings as F18, trained in one run with no restart. Held-out loss 0.193 (F18: 0.185).
+
+| Set | System | SCT credit: dev / ER-Reason thresholds | DxUpdate κ | Exact | Direction | Trajectory ρ | Link coverage |
+|---|---|---|---|---|---|---|---|
+| ER-Reason (559) | untuned graph | — | 0.44 | 0.41 | 0.69 | 0.52 | 0.89 |
+| | F18 graph | — | 0.34 | 0.38 | 0.61 | 0.41 | 0.42 |
+| | F18 v2 graph | — | 0.44 | 0.41 | 0.60 | 0.42 | 0.61 |
+| | untuned graph + F19 | — | **0.54** | **0.49** | 0.77 | **0.54** | 0.93 |
+| | F18 graph + F19 | — | 0.54 | 0.45 | 0.70 | 0.53 | 0.76 |
+| | F18 v2 graph + F19 | — | 0.53 | 0.47 | **0.78** | 0.51 | **0.99** |
+| | free text, reasoned (reference) | — | 0.47 | 0.44 | 0.72 | — | — |
+| SCT-Bench (46) | untuned graph | 0.26 / 0.38 | 0.03 | 0.09 | 0.22 | — | 0.17 |
+| | F18 graph | 0.29 / 0.35 | −0.00 | 0.17 | 0.24 | — | 0.13 |
+| | F18 v2 graph | 0.38 / 0.36 | 0.10 | 0.22 | 0.35 | — | 0.20 |
+| | untuned graph + F19 | 0.27 / 0.50 | 0.07 | 0.17 | 0.17 | — | 0.59 |
+| | F18 graph + F19 | 0.38 / 0.47 | 0.13 | 0.26 | 0.41 | — | 0.43 |
+| | F18 v2 graph + F19 | 0.48 / **0.52** | 0.21 | 0.26 | 0.57 | — | 0.76 |
+| | free text, reasoned (reference) | **0.56** | **0.39** | **0.35** | **0.63** | — | — |
+
+On SCT-Bench, κ, exact and direction use the dev thresholds.
+
+Paired differences. On SCT-Bench, "dev" uses the reported protocol; "ER-Reason thr." fits each graph's thresholds on its ER-Reason dev split, as pre-registered.
+
+| Set | Comparison | SCT credit | κ | Direction (points) |
+|---|---|---|---|---|
+| ER-Reason | F18 v2 − F18 | — | +0.11 [+0.04, +0.17] | −0.5 [−6.2, +4.5] |
+| ER-Reason | F18 v2 − untuned | — | +0.00 [−0.06, +0.07] | −9.1 [−14.0, −4.1] |
+| ER-Reason | F18 v2 + F19 − untuned + F19 | — | −0.02 [−0.07, +0.04] | +0.5 [−3.0, +4.1] |
+| ER-Reason | F18 v2 + F19 − reference | — | +0.05 [−0.02, +0.12] | +5.2 [+1.4, +9.0] |
+| SCT-Bench, dev | F18 v2 + F19 − untuned + F19 | +0.21 [+0.01, +0.41] | +0.14 [−0.13, +0.39] | +39.1 [+18.6, +61.4] |
+| SCT-Bench, ER-Reason thr. | F18 v2 + F19 − untuned + F19 | +0.02 [−0.12, +0.17] | +0.08 [−0.22, +0.35] | +4.3 [−11.1, +19.1] |
+| SCT-Bench, ER-Reason thr. | F18 v2 + F19 − reference | −0.04 [−0.22, +0.14] | −0.10 [−0.40, +0.20] | −2.2 [−21.6, +18.6] |
+
+Error classes:
+
+| Set | System | Unlinked | Linked, wrong sign | Linked, right sign | Sign agreement when linked: graph / free text, same items |
+|---|---|---|---|---|---|
+| ER-Reason | F18 graph | 0.59 | 0.02 | 0.37 | 0.95 / 0.84 |
+| | F18 v2 graph | 0.41 | 0.04 | 0.51 | 0.92 / 0.82 |
+| | untuned graph + F19 | 0.07 | 0.09 | 0.75 | 0.89 / 0.81 |
+| | F18 v2 graph + F19 | 0.02 | 0.11 | 0.77 | 0.88 / 0.80 |
+| SCT-Bench | untuned graph + F19 | 0.41 | 0.09 | 0.43 | 0.83 / 0.79 |
+| | F18 graph + F19 | 0.57 | 0.07 | 0.33 | 0.83 / 0.94 |
+| | F18 v2 graph + F19 | 0.24 | 0.13 | 0.54 | 0.81 / 0.74 |
+
+What the MedGemma 2 run shows:
+- **v2 undoes the damage F18 did, but does not go beyond the untuned model.**
+  - **ER-Reason κ** returns to the untuned level: 0.44 against 0.34 for F18.
+  - **Coverage** recovers partly, from 0.42 to 0.61, against 0.89 untuned.
+  - **Empty link lists.** Among items not linked to the asked hypothesis, the share with no links at all falls from 91% to 64%.
+  - **Direction** is still 9 points below the untuned graph.
+- **With F19, v2 links nearly every item but is not better than F19 alone.**
+  - **ER-Reason.** κ 0.53 against 0.54 for untuned + F19. Its direction beats the reasoned free text by 5.2 points [+1.4, +9.0].
+  - **SCT-Bench.** It is the best graph so far (0.48 with dev thresholds, 0.52 with ER-Reason thresholds), and it leaves fewer items unlinked: 24%, against 41% for untuned + F19.
+  - **Most of its SCT-Bench advantage is the mapping.** With dev thresholds it leads untuned + F19 by +0.21 [+0.01, +0.41]. With the pre-registered thresholds the lead is +0.02 [−0.12, +0.17].
+
+**Across both families:**
+- **F18 v2 does not beat F19 alone.** It repairs MedGemma 2's F18, changes little for Qwen3-4B, and in neither family beats "F19 only". For Qwen3-4B, F19 only means v0.1 + F19: v2 + F19 − v0.1 + F19 = +0.02 κ [−0.04, +0.08] on ER-Reason. By the simplicity tie-break, the primary graph systems are Qwen3-4B F18 + F19 and MedGemma 2 untuned + F19 (`docs/PREREG_SCT_HELDOUT.md` §3).
+- **No graph reaches the reasoned free text on SCT-Bench public under the pre-registered mapping.** The closest is MedGemma 2 F18 v2 + F19 at −0.04 [−0.22, +0.14]. The two primary systems are at −0.04 (Qwen3-4B) and −0.06 (MedGemma 2). With 21 stems the intervals are about ±0.16 wide, so the public set cannot separate "level" from "clearly worse".
+- **Implication.** More link-training variants tuned on these development sets add little. The open questions are confirmatory: the held-out SCT-Bench set (DUA), with δ chosen against its actual size (the pre-registration's precision note), and clinician review of the links (F17).
+
+**DiReCT with F18 v2 (507 notes; graph drafted from the note, no F19).** F18 v2 does not change the final diagnosis materially in either family:
+
+| System | Top-1 / top-3 | F9 category top-1 / top-3 |
+|---|---|---|
+| Qwen3-4B v0.1 graph | 17.4 / 23.5 | 59.4 / 73.2 |
+| Qwen3-4B F18 graph | 18.9 / 27.4 | 63.5 / 76.9 |
+| Qwen3-4B F18 v2 graph | 17.9 / 25.3 | 61.0 / 76.5 |
+| Qwen3-4B free text (CoT) | 20.9 | 78.9 |
+| MedGemma 2 untuned graph (contaminated) | 26.2 / 41.2 | 69.2 / 84.4 |
+| MedGemma 2 F18 graph | 14.2 / 19.1 | 61.0 / 73.6 |
+| MedGemma 2 F18 v2 graph | 13.8 / 19.3 | 61.7 / 73.6 |
+
+- **Qwen3-4B.** F18 v2 sits between v0.1 and F18. At category top-3 it is level with free-text category top-1: −2.4 points [−6.9, +2.1].
+- **MedGemma 2.** F18 v2 repairs the F18 loss in ER-Reason updating, but not the loss of the untuned model's DiReCT accuracy. The loss is the same with either link-example design, so it most likely comes from the graph-drafting SFT that both share. A MedGemma 2 run without link examples would confirm this. The untuned advantage may partly reflect MIMIC-IV-Note exposure (§9.6).
+
+### 9.9 F21: readout rules for the principal problem (exploratory, 15 December)
+
+`scripts/analysis/principal_problem.py` re-ranks the DiReCT graphs already drafted, with no redrafting. It uses each finding's note section and applies two rules, fixed before their results were seen:
+- **Presentation first.** Diagnoses supported by a Chief Complaint or History of Present Illness finding rank above the rest.
+- **Background discounted.** Rationales built only on past history, family or social history, medications or allergies are dropped.
+
+The base readout was rebuilt as a check and reproduced the stored predictions in all 1,464 parsed graphs. Each new diagnosis–gold pair was judged with the evaluation's own prompt and local teacher.
+
+| System | Rule | Exact top-1 | Category top-1 | Category top-3 | Exact top-1 − base | Category top-1 − base |
+|---|---|---|---|---|---|---|
+| Qwen3-4B v0.1 graph | base | 17.4 | 59.4 | 73.2 | | |
+| | presentation first | 16.8 | 60.2 | 73.6 | −0.6 [−2.1, +1.0] | +0.8 [−1.6, +3.4] |
+| | background discounted | 17.4 | 60.0 | 73.2 | +0.0 [−0.6, +0.6] | +0.6 [−0.2, +1.4] |
+| Qwen3-4B F18 graph | base | 18.9 | 63.5 | 76.9 | | |
+| | presentation first | 17.0 | 60.6 | 77.1 | −2.0 [−4.2, +0.2] | −3.0 [−5.9, −0.4] |
+| | background discounted | 18.5 | 62.9 | 77.1 | −0.4 [−1.0, +0.0] | −0.6 [−1.3, +0.0] |
+| MedGemma 2 untuned graph† | base | 26.2 | 69.2 | 84.4 | | |
+| | presentation first | 25.4 | 67.1 | 83.8 | −0.8 [−2.6, +1.0] | −2.2 [−4.3, +0.0] |
+| | background discounted | 26.4 | 69.2 | 84.8 | +0.2 [+0.0, +0.6] | +0.0 [−0.6, +0.6] |
+
+Paired differences in points, bootstrapped over patients. "Background discounted" changes the leading diagnosis in fewer than 10 graphs per system.
+
+**Headroom.** Any re-ranking rule can only help when the gold principal diagnosis is somewhere in the graph. With `--ceiling`, every drafted diagnosis was judged against the gold. Shares of parsed graphs, exact level:
+
+| System | Diagnoses per graph (median) | Gold anywhere in the graph | Gold ranked first | Gold present, not first |
+|---|---|---|---|---|
+| Qwen3-4B v0.1 | 4 | 26.7% | 17.8% | 8.9% |
+| Qwen3-4B F18 | 4 | 30.9% | 19.3% | 11.6% |
+| Qwen3-4B F18 v2 | 5 | 28.3% | 18.4% | 9.9% |
+| MedGemma 2 untuned† | 4 | 48.2% | 28.2% | 20.0% |
+
+None of the 1,510 additional pairs judged for this check matched the gold; most were diagnoses ranked below the top three. The judge is strict by design: it accepts only an equally specific name. For example, it does not equate ST-elevation myocardial infarction with acute myocardial infarction. As a consistency check, it was re-run on 90 cached pairs and reproduced over 98% of its earlier verdicts.
+
+What this shows:
+- **Section-based re-ranking does not find the principal problem.** Neither rule helps any system. Presentation first slightly lowers the F18 graph's category top-1 (−3.0 points [−5.9, −0.4]). In these graphs, the section a finding comes from does not mark the reason for admission.
+- **On hospital notes, as on published cases, generation dominates.** The exact gold diagnosis is absent from 69–73% of the Qwen3-4B graphs: the same order as audit A6's 74% on published cases. A perfect re-ranker would add at most 9–12 points of exact top-1 for Qwen3-4B. The F9 category results show that the right disease family is often present when the exact diagnosis is not.
+- **Implication for F21.** A readout rule on top of the current graphs is not enough. The principal problem has to be drafted as an explicit problem representation (F13), and the gold diagnosis has to be generated in the first place (F8). Both need the clinician co-author's sign-off on design before any training.
 
 ## References (verified in PubMed, 30 Nov 2026)
 

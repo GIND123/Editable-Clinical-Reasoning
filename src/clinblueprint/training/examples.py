@@ -89,7 +89,7 @@ def verbalizer_example(G: ReasoningGraph, ddx: Differential) -> TextExample:
 
 
 def link_example(rec: CaseRecord, G: ReasoningGraph, rng: random.Random, p_empty: float = 0.1,
-                 p_refute: float = 0.3) -> Optional[TextExample]:
+                 p_refute: float = 0.3, p_focus: float = 0.0) -> Optional[TextExample]:
     """F18: teach the link step (a new finding -> the differential), refutations included.
 
     One finding is held out of a silver graph together with every rationale built on it; the target
@@ -100,6 +100,10 @@ def link_example(rec: CaseRecord, G: ReasoningGraph, rng: random.Random, p_empty
     without a clean linked finding give no example, so empty targets stay near ``p_empty``. A finding is
     eligible only if its text reads correctly on its own (no "(absent)" / "(uncertain)" marker), because
     the link prompt shows the raw text. Returns None when the graph has no eligible finding.
+
+    F18 v2: with probability ``p_focus`` (linked findings only) the prompt names one of the target
+    hypotheses, as the F19 prompt does at inference, so a named hypothesis is linked rather than left out.
+    The random draw happens only when ``p_focus > 0``, so v1 samples are unchanged.
     """
     using: Dict[str, list] = {}
     for r in G.rationales.values():
@@ -147,8 +151,12 @@ def link_example(rec: CaseRecord, G: ReasoningGraph, rng: random.Random, p_empty
         k = (leaf, r.relation.value)
         if k not in best or ln["strength"] > best[k]["strength"]:
             best[k] = ln
-    msgs = P.link_messages(serialize_graph(H).text, names, o.text, o.source.value)
-    return TextExample(msgs, json.dumps({"links": list(best.values())}), "link", rec.case_id)
+    focus = None
+    if p_focus > 0 and best and rng.random() < p_focus:
+        focus = rng.choice(sorted({ln["leaf"] for ln in best.values()}))
+    msgs = P.link_messages(serialize_graph(H).text, names, o.text, o.source.value, focus=focus)
+    return TextExample(msgs, json.dumps({"links": list(best.values())}), "link_focus" if focus else "link",
+                       rec.case_id)
 
 
 def tokenize_example(tok, ex: TextExample, max_len: int) -> Optional[dict]:

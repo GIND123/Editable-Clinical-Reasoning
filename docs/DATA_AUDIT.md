@@ -63,7 +63,7 @@ Most DiReCT admissions predate ICD-10, so CCSR grouping covers only the ICD-10-c
 | Second-site final diagnosis | ER-Reason | Data ready after the leakage check. CCSR is missing for category-level scoring. |
 | Public training and temporal test | MedCaseReasoning, PMC-CR | Ready and audited. |
 | Local credentialed track (Note silver) | MIMIC-IV-Note 2.2 minus DiReCT and CDM subjects | Unblocked. Leakage review of inputs is still pending. |
-| Phase 2 generalisation | Qwen3-8B, MedGemma 2 4B | Both cached. MedGemma 2 evaluated untuned and after F18 training on ER-Reason and SCT-Bench (14 Dec, NMI_GAP_ANALYSIS §9.2 and §9.6). Its clean tests are ER-Reason and SCT-Bench only. The trained adapter (public case reports only) stays local: the HAI-DEF terms must be checked before any release. Qwen3-8B not yet trained. |
+| Phase 2 generalisation | Qwen3-8B, MedGemma 2 4B | Both cached. MedGemma 2 evaluated untuned, after F18 training (14 Dec, NMI_GAP_ANALYSIS §9.2 and §9.6) and after F18 v2 training (15 Dec, §9.8), on ER-Reason and SCT-Bench. Its clean tests are ER-Reason and SCT-Bench only. Both trained adapters (public case reports only) stay local: the HAI-DEF terms must be checked before any release. Qwen3-8B not yet trained. |
 | Validator pre-training | MedNLI | Optional, absent. |
 | Triage and presentation stage | MIMIC-IV-ED 2.2 (optional) | Not downloaded. |
 | Clinician-labelled items (F16, F17, lists, thresholds) | Clinician tasks | Pending. This is the binding constraint. |

@@ -43,3 +43,10 @@ systems:
   - {type: clinblueprint, name: cb_v0_2_link_focus, readout: hard, link_focus: true,
      server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_v0_2_link, temperature: 0.0, top_p: 1.0, top_k: -1,
               max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  # F18 v2 (15 Dec, NMI_GAP_ANALYSIS §9.7): focus-consistent link training, fewer empty targets
+  - {type: clinblueprint, name: cb_f18v2, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: cb_f18v2_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
