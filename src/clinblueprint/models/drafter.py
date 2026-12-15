@@ -152,7 +152,10 @@ class LMGraphDrafter:
             cat_k, leaf_k = split_dx_key(k)
             by_name.setdefault(leaf_k, (cat_k, leaf_k))
         names = list(by_name)
-        text = self._gen(P.link_messages(serialize_graph(G).text, names, o.text, o.source.value), 0.0,
+        focus = kw.get("focus")
+        if focus:  # F19: name the asked hypothesis by its candidate spelling when it is a candidate
+            focus = next((n for n in names if normalize_label(n) == normalize_label(str(focus))), str(focus))
+        text = self._gen(P.link_messages(serialize_graph(G).text, names, o.text, o.source.value, focus=focus), 0.0,
                          constrained=self.cfg.constrained, max_new_tokens=512, schema=link_schema(names))
         links = parse_links(text)
         norm = {normalize_label(n): v for n, v in by_name.items()}

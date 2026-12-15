@@ -72,7 +72,8 @@ class LocalChatClient:
 
     def chat(self, messages: Sequence[Dict[str, str]], *, temperature: Optional[float] = None,
              json_schema: Optional[dict] = None, max_tokens: Optional[int] = None,
-             seed: Optional[int] = None, model: Optional[str] = None) -> Dict[str, Any]:
+             seed: Optional[int] = None, model: Optional[str] = None,
+             choice: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         c = self.cfg
         body: Dict[str, Any] = {
             "model": model or c.model, "messages": list(messages),
@@ -87,6 +88,8 @@ class LocalChatClient:
         if json_schema is not None:
             body["response_format"] = {"type": "json_schema",
                                        "json_schema": {"name": "output", "schema": json_schema}}
+        elif choice is not None:  # the reply is exactly one of these strings (vLLM structured outputs)
+            body["structured_outputs"] = {"choice": list(choice)}
         last: Optional[Exception] = None
         for t in range(self.cfg.retries):
             if not self._healthy():

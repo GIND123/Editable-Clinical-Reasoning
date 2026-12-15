@@ -6,6 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1} VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
+# NVML_COMPAT: see scripts/serve_medgemma2.sh (driver upgraded without a reboot)
+if [[ -n "${NVML_COMPAT:-}" ]]; then export LD_LIBRARY_PATH="${NVML_COMPAT}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
 exec .venv-serve/bin/vllm serve Qwen/Qwen3.8-27B-FP8 \
   --revision c3a462cc3d38cf351f3b26cbd763469eeb74ef81 \
   --served-model-name teacher --host 127.0.0.1 --port "${PORT:-8011}" \

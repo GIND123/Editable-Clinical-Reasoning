@@ -15,6 +15,9 @@ the new finding was linked to the hypothesis being asked about).
 System types (configs/eval/sct*.yaml):
   clinblueprint   graph-mediated updating (``server:`` for a local vLLM endpoint, else in-process HF)
   direct_likert   the model answers each SCT item directly (−2..+2) with the same accumulated findings
+                  (``guided: true`` constrains the answer to the five values; ``reason: true`` lets the
+                  model reason briefly before a final "Answer: k" line)
+  clinblueprint with ``link_focus: true``: F19 (exploratory), the link prompt names the asked hypothesis
 
     clinblueprint evaluate-sct --config configs/eval/sct_er_reason_v0_1.yaml
 """
@@ -46,7 +49,7 @@ def _by_case(items: Sequence[SCTItem]) -> Dict[str, List[SCTItem]]:
     return {c: sorted(v, key=lambda s: s.timestep or 0) for c, v in by.items()}
 
 
-def _run_case(pipe, cid: str, steps: List[SCTItem]) -> List[Dict[str, Any]]:
+def _run_case(pipe, cid: str, steps: List[SCTItem], link_focus: bool = False) -> List[Dict[str, Any]]:
     vignette = steps[0].vignette
     fixed = [dx_key("open", d) for d in steps[0].differential]
     try:
@@ -70,7 +73,8 @@ def _run_case(pipe, cid: str, steps: List[SCTItem]) -> List[Dict[str, Any]]:
         G2 = apply_edit(G, e)
         obs_id = G2.meta.get("last_inserted")
         if hasattr(pipe.drafter, "link_new_observation"):
-            G2 = pipe.drafter.link_new_observation(G2, obs_id, vignette, candidates=fixed)
+            kw = {"focus": it.hypothesis} if link_focus else {}  # F19 (exploratory)
+            G2 = pipe.drafter.link_new_observation(G2, obs_id, vignette, candidates=fixed, **kw)
         proposed = (G2.meta.get("links_proposed") or {}).get(obs_id) or []
         proposed = proposed if isinstance(proposed, list) else []
         hyp = normalize_label(it.hypothesis)
@@ -90,14 +94,15 @@ def _run_case(pipe, cid: str, steps: List[SCTItem]) -> List[Dict[str, Any]]:
     return rows
 
 
-def run_sequential(pipe, items: Sequence[SCTItem], concurrency: int = 1) -> List[Dict[str, Any]]:
+def run_sequential(pipe, items: Sequence[SCTItem], concurrency: int = 1,
+                   link_focus: bool = False) -> List[Dict[str, Any]]:
     """Each case runs its timesteps in order; with ``concurrency`` > 1 cases run in parallel threads
     (only for drafters that are thread-safe, e.g. a local inference server)."""
     by = _by_case(items)
     if concurrency <= 1:
-        return [r for cid, steps in by.items() for r in _run_case(pipe, cid, steps)]
+        return [r for cid, steps in by.items() for r in _run_case(pipe, cid, steps, link_focus)]
     with ThreadPoolExecutor(max_workers=concurrency) as ex:
-        futs = {cid: ex.submit(_run_case, pipe, cid, steps) for cid, steps in by.items()}
+        futs = {cid: ex.submit(_run_case, pipe, cid, steps, link_focus) for cid, steps in by.items()}
         return [r for cid in by for r in futs[cid].result()]
 
 
@@ -109,18 +114,53 @@ def parse_likert(text: str) -> Optional[int]:
     return int(m[-1].replace(" ", "")) if m else None
 
 
-def run_direct_likert(client, items: Sequence[SCTItem], concurrency: int = 32) -> List[Dict[str, Any]]:
-    """Free-text comparator: the model answers each item directly, seeing the findings of earlier timesteps."""
+_ANSWER_RX = re.compile(r"answer\s*[:=]?\s*[*_`]*\s*([+-]?\s*[0-2])(?!\d|\.\d)", re.I)
+
+
+def parse_likert_reasoned(text: str) -> Optional[int]:
+    """The last "Answer: k" in a reasoned reply; else an integer on the last non-empty line; else None
+    (an integer inside the reasoning, e.g. "2 days", is not taken as the answer)."""
+    m = _ANSWER_RX.findall(text or "")
+    if m:
+        return int(m[-1].replace(" ", ""))
+    lines = [ln for ln in (text or "").strip().splitlines() if ln.strip()]
+    return parse_likert(lines[-1]) if lines and len(lines[-1]) <= 20 else None
+
+
+LIKERT_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer"],
+                 "properties": {"answer": {"type": "integer", "enum": [-2, -1, 0, 1, 2]}}}
+
+
+LIKERT_CHOICES = ["-2", "-1", "0", "1", "2"]
+
+
+def run_direct_likert(client, items: Sequence[SCTItem], concurrency: int = 32,
+                      guided: Any = False, reason: bool = False, max_tokens: int = 16) -> List[Dict[str, Any]]:
+    """Free-text comparator: the model answers each item directly, seeing the findings of earlier timesteps.
+
+    ``guided`` constrains the answer to the five Likert values (``{"answer": k}``) for models that do not
+    follow "answer with the integer only" (MedGemma 2 starts explaining and is cut off at 16 tokens);
+    ``guided: choice`` constrains the reply to exactly one of the five strings instead. The JSON form allows
+    free whitespace, and Qwen3-4B filled its 16 tokens with blank lines (84% unparsed on ER-Reason, 14 Dec).
+    ``reason`` lets the model reason briefly before a final "Answer: k" line (a stronger comparator)."""
     from clinblueprint.models.prompts import sct_likert_messages
+
+    constraint: Dict[str, Any] = {"json_schema": None}
+    if guided == "choice" and not reason:
+        constraint = {"choice": LIKERT_CHOICES}
+    elif guided and not reason:
+        constraint = {"json_schema": LIKERT_SCHEMA}
 
     def work(steps: List[SCTItem]) -> List[Dict[str, Any]]:
         out = []
         for i, it in enumerate(steps):
             res = client.chat(sct_likert_messages(it.vignette, it.hypothesis, it.new_info,
-                                                  [s.new_info for s in steps[:i]]), temperature=0.0, max_tokens=16)
+                                                  [s.new_info for s in steps[:i]], reason=reason),
+                              temperature=0.0, max_tokens=max_tokens, **constraint)
+            parse = parse_likert_reasoned if reason else parse_likert
             out.append({"case_id": it.case_id, "group_id": it.group_id or it.case_id, "item_id": it.item_id,
                         "timestep": it.timestep, "hypothesis": it.hypothesis, "gold_update": it.gold_update,
-                        "answer_text": res.get("text", ""), "pred_update": parse_likert(res.get("text", "")),
+                        "answer_text": res.get("text", ""), "pred_update": parse(res.get("text", "")),
                         "is_final": i == len(steps) - 1, "panel": it.panel, "item_type": it.item_type})
         return out
 
@@ -206,16 +246,21 @@ def main(cfg: Dict[str, Any]) -> None:
     out = ensure_dir(cfg["output_dir"])
     dev_frac, seed = cfg.get("dev_frac", 0.3), cfg.get("seed", 0)
     for spec in cfg["systems"]:
+        if (Path(out) / f"{spec['name']}.sct_summary.json").exists() and not cfg.get("rerun", False):
+            print(spec["name"], "already scored (set rerun=true to repeat)", flush=True)
+            continue
         if spec["type"] == "direct_likert":
             from clinblueprint.models.local_server import LocalChatClient, ServerConfig
 
             client = LocalChatClient(ServerConfig.from_dict(spec["server"]), cfg.get("provenance", "physionet"))
-            rows = run_direct_likert(client, items, concurrency=spec["server"].get("concurrency", 32))
+            rows = run_direct_likert(client, items, concurrency=spec["server"].get("concurrency", 32),
+                                     guided=spec.get("guided", False), reason=bool(spec.get("reason", False)),
+                                     max_tokens=int(spec["server"].get("max_tokens", 16)))
             summary = score_direct(rows, dev_frac, seed)
         else:
             system = build_system(spec, cfg, {})
             rows = run_sequential(system.pipe, items, concurrency=spec.get("server", {}).get("concurrency", 1)
-                                  if spec.get("server") else 1)
+                                  if spec.get("server") else 1, link_focus=bool(spec.get("link_focus", False)))
             summary = score(rows, dev_frac, seed)
         write_jsonl(Path(out) / f"{spec['name']}.sct_rows.jsonl", rows)
         write_json(Path(out) / f"{spec['name']}.sct_summary.json", summary)

@@ -159,10 +159,19 @@ def category_messages(note: str, categories: Sequence[str], k: int = 3) -> List[
     return [{"role": "user", "content": CATEGORY_SELECT.format(k=k, categories="\n".join(categories), note=note)}]
 
 
-def link_messages(graph_text: str, candidates: Sequence[str], finding: str, source: str) -> List[Dict[str, str]]:
-    return [{"role": "system", "content": LINK_SYSTEM},
-            {"role": "user", "content": LINK_USER.format(graph=graph_text, candidates="\n".join(candidates),
-                                                         finding=finding, source=source)}]
+LINK_FOCUS = ('\nThe clinician is weighing "{focus}". Decide in particular whether the new finding makes it more or '
+              'less likely, and include that link unless the finding is irrelevant to it.\n')
+
+
+def link_messages(graph_text: str, candidates: Sequence[str], finding: str, source: str,
+                  focus: Optional[str] = None) -> List[Dict[str, str]]:
+    """``focus`` (F19, exploratory): the hypothesis the question is about, as in an SCT item, which also names it
+    to the free-text comparator. Without it the prompt is the trained one."""
+    user = LINK_USER.format(graph=graph_text, candidates="\n".join(candidates), finding=finding, source=source)
+    if focus:
+        marker = f'New finding ({source}): "{finding}"\n'
+        user = user.replace(marker, marker + LINK_FOCUS.format(focus=focus), 1)
+    return [{"role": "system", "content": LINK_SYSTEM}, {"role": "user", "content": user}]
 
 
 def verbalizer_messages(graph_text: str, ddx_text: str) -> List[Dict[str, str]]:
@@ -187,14 +196,23 @@ this hypothesis becomes:
 Answer with the integer only."""
 
 
+SCT_REASON_TAIL = ("Reason briefly (at most five sentences), then give your final answer on the last line "
+                   "as \"Answer: <integer>\".")
+
+
 def sct_likert_messages(vignette: str, hypothesis: str, new_info: str,
-                        earlier: Optional[Sequence[str]] = None) -> List[Dict[str, str]]:
+                        earlier: Optional[Sequence[str]] = None, reason: bool = False) -> List[Dict[str, str]]:
     """Direct SCT question (free-text comparator for graph-mediated updating). ``earlier``: findings already
-    revealed at previous timesteps, so the model sees the same accumulated evidence as the graph system."""
+    revealed at previous timesteps, so the model sees the same accumulated evidence as the graph system.
+    ``reason``: brief reasoning before a final "Answer: k" line (the stronger free-text comparator)."""
     block = ("Findings already known:\n" + "\n".join(f"- {e}" for e in earlier) + "\n") if earlier else ""
-    return [{"role": "system", "content": SCT_SYSTEM},
-            {"role": "user", "content": SCT_USER.format(vignette=vignette, earlier_block=block,
-                                                        hypothesis=hypothesis, new_info=new_info)}]
+    user = SCT_USER.format(vignette=vignette, earlier_block=block, hypothesis=hypothesis, new_info=new_info)
+    system = SCT_SYSTEM
+    if reason:
+        user = user.replace("Answer with the integer only.", SCT_REASON_TAIL)
+        system = SCT_SYSTEM.replace("Answer with a single integer from -2 to 2.",
+                                    "End with a single integer from -2 to 2.")
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def teacher_messages(case: str, reasoning: str, final_dx: str, kg_text: Optional[str]) -> List[Dict[str, str]]:

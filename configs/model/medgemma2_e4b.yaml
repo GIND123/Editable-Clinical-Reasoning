@@ -1,0 +1,27 @@
+# Second model family: MedGemma 2 4B (E4B), Gemma 4 architecture, released 3 Dec 2026.
+# Licence: Health AI Developer Foundations terms (https://developers.google.com/health-ai-developer-foundations/terms).
+# Access granted on HF (gated); weights cached at the pinned revision below.
+#
+# CONTAMINATION (model card, "Data ownership and documentation"): post-training used MedCaseReasoning,
+# PMC-OA and MIMIC-IV-Note 2.2. For this model, MedCaseReasoning test, the PMC-CR temporal test and
+# DiReCT (MIMIC-IV-Note discharge notes) are NOT clean held-out sets; report them as contaminated.
+# ER-Reason (UCSF) and SCT-Bench are not listed. See docs/DATA_AUDIT.md.
+#
+# Text-only use: the checkpoint is multimodal (Gemma4ForConditionalGeneration, vision + audio encoders).
+# Thinking is off unless enable_thinking=True (the template adds <|think|> to the system turn).
+# Card sampling defaults: temperature 1.0, top_p 0.95, top_k 64; evaluation here is greedy.
+model:
+  name_or_path: google/medgemma-2-E4B-it
+  revision: 394ee9f08c07a240872abc64a7b63e0bb8cbc13b
+  dtype: bfloat16
+  load_in_4bit: false
+  # the audio encoder has no sdpa path in transformers 5.24 ("Gemma4AudioModel does not support ... sdpa"),
+  # so it is loaded with eager attention; it is unused for text and not LoRA-targeted
+  attn_implementation: {"": sdpa, text_config: sdpa, vision_config: sdpa, audio_config: eager}
+  gradient_checkpointing: true
+  model_class: image_text_to_text
+  max_length: 8192
+serve:
+  script: scripts/serve_medgemma2.sh
+  endpoint: http://127.0.0.1:8013/v1
+  served_model_name: medgemma2

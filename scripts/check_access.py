@@ -40,7 +40,7 @@ def main() -> None:
         weights = (".safetensors", ".bin", ".gguf")
         repos = {r.repo_id for r in scan_cache_dir().repos
                  if r.repo_type != "model" or any(f.file_name.endswith(weights) for rev in r.revisions for f in rev.files)}
-        for rid in ("zou-lab/MedCaseReasoning", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "google/medgemma-4b-it", "Qwen/Qwen3-32B"):
+        for rid in ("zou-lab/MedCaseReasoning", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "google/medgemma-2-E4B-it", "google/medgemma-4b-it", "Qwen/Qwen3-32B"):
             print(f"{'HF cache: ' + rid:<{width}}  {'OK' if rid in repos else 'MISSING'}")
     except Exception:
         print("(huggingface_hub not installed: skipping HF cache check)")

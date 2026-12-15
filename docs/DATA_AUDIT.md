@@ -22,7 +22,7 @@ The 27 November 2026 audit used GitHub base commit `fe4e6ab` and the changes acc
 | ER-Reason 1.1.0 (new) | All 6 release files verified and extracted to `raw/physionet/er-reason/`. `er_reason.csv`: 3,984 encounters (unique `encounterkey`) from 3,437 patients, 46 columns, 1,554 distinct ED diagnosis labels, acuity and disposition. `Rule_Out`, `Decision_Factors` and `Treatment_Plan` are filled for 72 encounters, 54 of them in the SCT set. `sct_test.csv`: 194 encounters, 2–5 differentials each, one evidence item per differential. `sct_reasoning.csv`: 787 rows, one per (encounter, differential), each with `dxupdate` (−2 to +2), a physician rationale and a `dxtrajectory` rank dictionary (all parse). `icd10_codes.csv`: 4,134 ICD-10-CM codes for 3,964 encounters. Since 9 December the loader reads this layout: all 787 items align with physician gold and carry the patient key (`configs/data/prepare_er_reason.yaml`). |
 | AHRQ CCSR | **Missing.** The AHRQ site timed out from this host again on 8 December. Download it in a browser to `data/raw/ccsr/`. ER-Reason category-level scoring and grouping of MIMIC ICD-10 codes need it. |
 | MedNLI | Optional, absent. Needed only if the link validator is pre-trained on NLI. |
-| Models | Qwen3-4B (pinned revision), the teacher Qwen3.8-27B-FP8, the released v0.1 adapter and Qwen3-8B (revision `b968826d9c46dd6066d109eabc6255188de91218`, 9 Dec) are cached. MedGemma-4B-it is gated: the HF account must accept Google's licence before download. |
+| Models | Qwen3-4B (pinned revision), the teacher Qwen3.8-27B-FP8, the released v0.1 adapter and Qwen3-8B (revision `b968826d9c46dd6066d109eabc6255188de91218`, 9 Dec) are cached. **MedGemma 2 4B** (`google/medgemma-2-E4B-it`, Gemma 4, HAI-DEF terms; revision `394ee9f08c07a240872abc64a7b63e0bb8cbc13b`, 14 Dec, 16.0 GB) is cached and is the second model family. Its card lists MedCaseReasoning, PMC-OA and MIMIC-IV-Note 2.2 as training data, so MedCaseReasoning test, the PMC-CR temporal test and DiReCT are contaminated for it; ER-Reason and SCT-Bench are its clean tests. MedGemma 1 (`google/medgemma-4b-it`) is still not accepted and is no longer needed. |
 
 ## Processed schemas and overlap
 
@@ -63,7 +63,7 @@ Most DiReCT admissions predate ICD-10, so CCSR grouping covers only the ICD-10-c
 | Second-site final diagnosis | ER-Reason | Data ready after the leakage check. CCSR is missing for category-level scoring. |
 | Public training and temporal test | MedCaseReasoning, PMC-CR | Ready and audited. |
 | Local credentialed track (Note silver) | MIMIC-IV-Note 2.2 minus DiReCT and CDM subjects | Unblocked. Leakage review of inputs is still pending. |
-| Phase 2 generalisation | Qwen3-8B, MedGemma-4B-it | Qwen3-8B cached. MedGemma needs licence acceptance on HF. |
+| Phase 2 generalisation | Qwen3-8B, MedGemma 2 4B | Both cached. MedGemma 2 evaluated untuned and after F18 training on ER-Reason and SCT-Bench (14 Dec, NMI_GAP_ANALYSIS §9.2 and §9.6). Its clean tests are ER-Reason and SCT-Bench only. The trained adapter (public case reports only) stays local: the HAI-DEF terms must be checked before any release. Qwen3-8B not yet trained. |
 | Validator pre-training | MedNLI | Optional, absent. |
 | Triage and presentation stage | MIMIC-IV-ED 2.2 (optional) | Not downloaded. |
 | Clinician-labelled items (F16, F17, lists, thresholds) | Clinician tasks | Pending. This is the binding constraint. |

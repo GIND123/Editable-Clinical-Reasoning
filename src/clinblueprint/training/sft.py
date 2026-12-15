@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import random
 from pathlib import Path
 from typing import Any, Dict, List
@@ -12,7 +13,8 @@ from typing import Any, Dict, List
 from clinblueprint.data.records import CaseRecord
 from clinblueprint.readout.hard import HardReadout
 from clinblueprint.schema.graph import ReasoningGraph
-from clinblueprint.training.examples import drafter_example, pad_collate, tokenize_example, verbalizer_example, warmup_arguments
+from clinblueprint.training.examples import (drafter_example, link_example, pad_collate, tokenize_example,
+                                             verbalizer_example, warmup_arguments)
 from clinblueprint.utils.io import ensure_dir, read_jsonl, seed_everything, write_json
 
 
@@ -35,10 +37,17 @@ def build_examples(corpus, kg, cfg: Dict[str, Any]) -> list:
     rng = random.Random(cfg.get("seed", 0))
     ro = HardReadout(kg)
     exs = []
+    link_frac = float(cfg.get("link_fraction", 0.0) or 0.0)
+    # a separate stream, so adding link examples leaves the drafter/verbaliser sample unchanged (F18 ablation)
+    link_rng = random.Random(cfg.get("seed", 0) + 101)
     for rec, G in corpus:
         exs.append(drafter_example(rec, G, kg, rng, cfg.get("n_distractor_categories", 2)))
         if rng.random() < cfg.get("verbalizer_fraction", 0.5):
             exs.append(verbalizer_example(G, ro(G)))
+        if link_frac > 0 and link_rng.random() < link_frac:
+            ex = link_example(rec, G, link_rng, cfg.get("link_p_empty", 0.1), cfg.get("link_p_refute", 0.3))
+            if ex is not None:
+                exs.append(ex)
     rng.shuffle(exs)
     return exs
 
@@ -55,8 +64,6 @@ def main(cfg: Dict[str, Any]) -> None:
     kg = DiagnosticKG.from_dir(cfg["kg_dir"]) if cfg.get("kg_dir") else None
     fold_map = None
     if cfg.get("fold_file"):
-        import json
-
         fold_map = json.load(open(cfg["fold_file"]))
     excl = cfg.get("exclude_folds")
     corpus = load_graph_corpus(cfg["train_files"], excl, fold_map,
@@ -107,6 +114,11 @@ def main(cfg: Dict[str, Any]) -> None:
         corpus = [c for i, c in enumerate(corpus) if i not in dev_ids]
     print(f"[sft] data: {data_report} -> train {len(corpus)}, dev {len(dev)}", flush=True)
     exs = build_examples(corpus, kg, cfg)
+    links = [json.loads(e.completion)["links"] for e in exs if e.kind == "link"]
+    if links:
+        data_report["link_examples"] = {"n": len(links), "empty": sum(not x for x in links),
+                                        "with_refute": sum(any(l["relation"] == "refutes" for l in x) for x in links),
+                                        "n_links": sum(len(x) for x in links)}
 
     bcfg = from_dict(cfg["model"])
     tok = load_tokenizer(bcfg)

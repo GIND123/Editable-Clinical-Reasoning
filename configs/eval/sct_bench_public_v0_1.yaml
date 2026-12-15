@@ -20,3 +20,26 @@ systems:
   - {type: direct_likert, name: base_direct,
      server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
               max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  # added 14 Dec with the MedGemma 2 runs: the same two comparator variants for the Qwen3-4B base
+  - {type: direct_likert, name: base_direct_guided, guided: true,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  # guided: choice (14 Dec): the reply is exactly one of -2..2. The JSON form allows free whitespace and
+  # Qwen3-4B filled its 16 tokens with blank lines (84% unparsed), so base_direct_guided is not usable
+  - {type: direct_likert, name: base_direct_choice, guided: choice,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  - {type: direct_likert, name: base_direct_reasoned, reason: true,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 1024, enable_thinking: false, concurrency: 64}}
+  # F18 (14 Dec): v0.1 recipe + link task, served alongside v0.1 (serve_student.sh EXTRA_LORA)
+  - {type: clinblueprint, name: cb_v0_2_link, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_v0_2_link, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  # F19 (exploratory, devised after the 9 Dec results): the link prompt names the asked hypothesis
+  - {type: clinblueprint, name: cb_v0_1_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: cb_v0_2_link_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8012/v1", model: cb_v0_2_link, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}

@@ -17,7 +17,9 @@ class BackboneConfig:
     dtype: str = "bfloat16"
     load_in_4bit: bool = False
     load_in_8bit: bool = False
-    attn_implementation: Optional[str] = "sdpa"  # use "eager" for attention-knockout experiments
+    # use "eager" for attention-knockout experiments; a dict sets it per sub-model of a multimodal checkpoint
+    # (keys are sub-config names, "" for the top level), e.g. eager for an audio encoder that lacks sdpa
+    attn_implementation: Optional[Any] = "sdpa"
     gradient_checkpointing: bool = True
     trust_remote_code: bool = False
     model_class: str = "causal_lm"  # causal_lm | image_text_to_text (multimodal Gemma-3 / MedGemma)
@@ -83,8 +85,11 @@ def load_model(cfg: BackboneConfig, lora: Optional[LoraSpec] = None, adapter_pat
     elif lora is not None:
         from peft import LoraConfig, get_peft_model
 
+        # a string is a regex over module names (PEFT), e.g. to adapt only the language model of a
+        # multimodal checkpoint (MedGemma 2: not the vision or audio encoders, which share projection names)
+        targets = lora.target_modules if isinstance(lora.target_modules, str) else list(lora.target_modules)
         model = get_peft_model(model, LoraConfig(
-            r=lora.r, lora_alpha=lora.alpha, lora_dropout=lora.dropout, target_modules=list(lora.target_modules),
+            r=lora.r, lora_alpha=lora.alpha, lora_dropout=lora.dropout, target_modules=targets,
             task_type="CAUSAL_LM", bias="none"))
     if not for_training:
         model.eval()
@@ -98,6 +103,30 @@ def chat_prompt(tokenizer, messages: List[Dict[str, str]], add_generation_prompt
                                              enable_thinking=enable_thinking)
     except TypeError:
         return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=add_generation_prompt)
+
+
+def end_of_turn(tokenizer) -> str:
+    """The token that closes an assistant turn in this chat template: ``<|im_end|>`` for Qwen3 (its
+    eos token) and ``<turn|>`` for Gemma 4 / MedGemma 2 (whose eos token ``<eos>`` is not what the
+    template writes). SFT targets end with it, so a trained model stops the way the template expects."""
+    cached = getattr(tokenizer, "_cb_end_of_turn", None)
+    if cached is not None:
+        return cached
+    marker = "⁣CB⁣"
+    eot = ""
+    try:
+        text = chat_prompt(tokenizer, [{"role": "user", "content": "u"}, {"role": "assistant", "content": marker}],
+                           add_generation_prompt=False)
+        if marker in text:
+            eot = text.split(marker, 1)[1].strip().split("\n")[0].strip()
+    except Exception:  # noqa: BLE001 - no usable chat template
+        eot = ""
+    eot = eot or (tokenizer.eos_token or "")
+    try:
+        tokenizer._cb_end_of_turn = eot
+    except Exception:  # noqa: BLE001
+        pass
+    return eot
 
 
 def generate(model, tokenizer, prompts: List[str], *, max_new_tokens: int = 2048, temperature: float = 0.0,
