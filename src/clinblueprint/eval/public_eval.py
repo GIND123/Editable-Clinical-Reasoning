@@ -29,6 +29,8 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
+
 from clinblueprint.data.records import CaseRecord
 from clinblueprint.schema.graph import normalize_label, split_dx_key
 
@@ -87,7 +89,7 @@ def phase_draft(cfg: Dict[str, Any]) -> None:
     out = ensure_dir(cfg["output_dir"])
     for sysname, scfg_d in cfg["systems"].items():
         scfg = ServerConfig.from_dict(scfg_d["server"])
-        client = LocalChatClient(scfg, "public")
+        client = LocalChatClient(scfg, cfg.get("provenance", "public"))
         kind = scfg_d.get("kind", "graph")
         for tname, tpath in cfg["test_sets"].items():
             recs = _cases(tpath, cfg.get("limit"))
@@ -145,6 +147,8 @@ def score_case(rec: CaseRecord, raw: Dict[str, Any], kind: str, ro, judge,
     Gc, rep = check_graph(G, rec.note, None, None, section_offsets=rec.section_offsets)
     ddx = ro(Gc) if Gc.diagnoses else None
     row["preds"] = [split_dx_key(k)[1] for k, _ in ddx.top(3)] if ddx is not None else []
+    # F2 (audit A6): leaders tied on score are co-leading, not ranked by list order
+    row["n_tied_top"] = int(np.isclose(ddx.scores, ddx.scores.max(), rtol=0, atol=1e-9).sum()) if ddx is not None and len(ddx) else 0
     row["parsed"] = True
     if mnm_min_strength is not None:
         row["mnm_excluded_drafted"] = sum(m.status.value == "excluded" for m in Gc.must_not_miss.values())
@@ -241,7 +245,7 @@ def phase_judge(cfg: Dict[str, Any]) -> None:
                     if key not in cache:
                         pairs.add((p, r["gold"], key))
     print(f"[eval:judge] {len(pairs)} new pairs", flush=True)
-    client = LocalChatClient(ServerConfig.from_dict(cfg["judge"]["server"]), "public")
+    client = LocalChatClient(ServerConfig.from_dict(cfg["judge"]["server"]), cfg.get("provenance", "public"))
     lock = threading.Lock()
     with open(cache_path, "a", encoding="utf-8") as fh:
         def work(item):
@@ -286,6 +290,8 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
                           for p, m in zip(r["preds"], r["string_match"])]
             r["top1"] = float(bool(r["match"][:1] and r["match"][0]))
             r["top3"] = float(any(r["match"][:3]))
+            k = r.get("n_tied_top") or 1  # tie-adjusted top-1: expected value under a random tie-break
+            r["top1_tie_adjusted"] = (sum(r["match"][:min(k, 3)]) / k) if k > 1 else r["top1"]
         ids = [r["case_id"] for r in rows]
         clean = [r for r in rows if r["leak_type"] not in ("suspected", "stated") and not r.get("llm_leak")]
         res: Dict[str, Any] = {
@@ -293,6 +299,8 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
             "truncated_rate": sum(r["truncated"] for r in rows) / max(1, len(rows)),
             "top1": _ci([r["top1"] for r in rows], ids), "top3": _ci([r["top3"] for r in rows], ids),
             "top1_string_only": sum(bool(r["string_match"][:1] and r["string_match"][0]) for r in rows) / max(1, len(rows)),
+            "top1_tie_adjusted": _ci([r["top1_tie_adjusted"] for r in rows], ids),
+            "tie_rate": sum((r.get("n_tied_top") or 0) > 1 for r in rows) / max(1, len(rows)),
             "leak_free": {"n": len(clean), "top1": _ci([r["top1"] for r in clean], [r["case_id"] for r in clean]),
                           "top3": _ci([r["top3"] for r in clean], [r["case_id"] for r in clean])},
         }

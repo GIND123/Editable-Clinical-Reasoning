@@ -1,0 +1,57 @@
+# F18 v2 (15 Dec, NMI_GAP_ANALYSIS §9.7): the F18 config with focus-consistent link prompts and fewer
+# empty targets. F22 showed trained models leave the asked hypothesis unlinked by returning no links.
+# Second model family (Phase 2): MedGemma 2 4B (E4B) with the v0.1 recipe plus the F18 link task.
+# HAI-DEF terms apply to the base model and any derivative; check them before releasing an adapter.
+# Run offline (HF_HUB_OFFLINE=1): the gated repo is cached at the pinned revision.
+# Contamination: MedGemma 2 post-training included MedCaseReasoning and PMC-OA (configs/model/medgemma2_e4b.yaml),
+# so its public test results are not clean held-out results; ER-Reason and SCT-Bench are the clean tests.
+# ClinBlueprint-4B public release: graph SFT on openly licensed published case reports ONLY.
+#   MedCaseReasoning train (CC BY articles only; looked up per article) + PMC-CR train (CC BY / CC0).
+# No MIMIC / DiReCT / ER-Reason text: `release: public` makes training refuse any other record
+# (compliance.guard.assert_public_release) and writes a per-case attribution manifest.
+defaults:
+  - ../model/medgemma2_e4b.yaml
+seed: 0
+release: public
+allowed_datasets: [medcasereasoning, pmc_cr]
+allowed_licenses: ["cc by", "cc0"]
+licence_files:                   # per-article licences (audit A5): the MIT dataset card of MedCaseReasoning does not
+  - data/interim/licence/medcasereasoning.licence.jsonl   # cover its case reports; about half are CC BY-NC / -ND
+require_article_licence: true    # every training case must carry an allow-listed article licence
+drop_answer_leaks: true          # clinical-alignment audit: no stated working diagnoses in inputs
+mnm_exclusion_min_strength: 0.9  # audit A4: "excluded" must-not-miss needs a confirmatory-grade refutation, else "open"
+# Graph order is prompt v3 (findings -> differential -> rationales -> must-not-miss), audit A4.
+output_dir: outputs/sft/public_medgemma2_e4b_f18v2
+kg_dir: data/raw/direct_kg
+train_files:
+  - data/silver/public/medcasereasoning_train.silver.jsonl
+  - data/silver/public/pmc_cr_train.silver.jsonl
+n_distractor_categories: 2
+verbalizer_fraction: 0.35
+link_fraction: 1.0              # F18: one held-out-finding link example per graph when eligible
+link_p_empty: 0.05               # F18 v2 (NMI_GAP_ANALYSIS §9.7): fewer empty targets
+link_p_focus: 0.5                # F18 v2: half the link prompts name a target hypothesis, as F19 does
+link_p_refute: 0.3
+model:
+  revision: 394ee9f08c07a240872abc64a7b63e0bb8cbc13b
+  max_length: 8192
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.05
+  # language model only: the vision and audio encoders reuse the same projection names
+  target_modules: '.*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)'
+train:
+  batch_size: 1
+  grad_accum: 16
+  lr: 1.0e-4
+  epochs: 2
+  warmup_ratio: 0.03
+  scheduler: cosine
+  save_steps: 100
+  logging_steps: 10
+  eval_fraction: 0.02
+  eval_steps: 100
+  report_to: none
+leak_verdicts:                   # LLM leak judge (audit A2): drop inputs that state or establish the diagnosis
+  - data/interim/leak/medcasereasoning_train.leak.jsonl

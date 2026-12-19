@@ -50,12 +50,12 @@ LINK_SYSTEM = """You update a clinical reasoning graph when a new finding arrive
 LINK_USER = """Current reasoning graph:
 {graph}
 
-Candidate diagnoses:
+Candidate diagnoses (copy names exactly):
 {candidates}
 
 New finding ({source}): "{finding}"
 
-Return a JSON list of links: [{{"category": "...", "leaf": "...", "relation": "supports|refutes", "strength": 0.0-1.0, "claim": "..."}}]"""
+Return JSON {{"links": [{{"leaf": "<candidate diagnosis name>", "relation": "supports|refutes", "strength": 0.0-1.0, "claim": "..."}}]}} with one link per candidate the finding bears on, or {{"links": []}} if it bears on none."""
 
 REPAIR_USER = """The reasoning-graph node below failed a check ({problem}).
 Node: {node}
@@ -159,10 +159,19 @@ def category_messages(note: str, categories: Sequence[str], k: int = 3) -> List[
     return [{"role": "user", "content": CATEGORY_SELECT.format(k=k, categories="\n".join(categories), note=note)}]
 
 
-def link_messages(graph_text: str, candidates: Sequence[str], finding: str, source: str) -> List[Dict[str, str]]:
-    return [{"role": "system", "content": LINK_SYSTEM},
-            {"role": "user", "content": LINK_USER.format(graph=graph_text, candidates="\n".join(candidates),
-                                                         finding=finding, source=source)}]
+LINK_FOCUS = ('\nThe clinician is weighing "{focus}". Decide in particular whether the new finding makes it more or '
+              'less likely, and include that link unless the finding is irrelevant to it.\n')
+
+
+def link_messages(graph_text: str, candidates: Sequence[str], finding: str, source: str,
+                  focus: Optional[str] = None) -> List[Dict[str, str]]:
+    """``focus`` (F19, exploratory): the hypothesis the question is about, as in an SCT item, which also names it
+    to the free-text comparator. Without it the prompt is the trained one."""
+    user = LINK_USER.format(graph=graph_text, candidates="\n".join(candidates), finding=finding, source=source)
+    if focus:
+        marker = f'New finding ({source}): "{finding}"\n'
+        user = user.replace(marker, marker + LINK_FOCUS.format(focus=focus), 1)
+    return [{"role": "system", "content": LINK_SYSTEM}, {"role": "user", "content": user}]
 
 
 def verbalizer_messages(graph_text: str, ddx_text: str) -> List[Dict[str, str]]:
@@ -174,6 +183,36 @@ def cot_messages(note: str, candidates: Optional[Sequence[str]] = None) -> List[
     block = ("Candidate diagnoses:\n" + "\n".join(f"- {c}" for c in candidates) + "\n\n") if candidates else ""
     return [{"role": "system", "content": COT_SYSTEM},
             {"role": "user", "content": COT_USER.format(note=note, candidates_block=block)}]
+
+
+SCT_SYSTEM = ("You are an experienced emergency physician answering a Script Concordance Test item. "
+              "Answer with a single integer from -2 to 2.")
+SCT_USER = """Case: {vignette}
+{earlier_block}
+If you were thinking of: {hypothesis}
+and then you find: {new_info}
+this hypothesis becomes:
+-2 much less likely, -1 less likely, 0 neither more nor less likely, 1 more likely, 2 much more likely.
+Answer with the integer only."""
+
+
+SCT_REASON_TAIL = ("Reason briefly (at most five sentences), then give your final answer on the last line "
+                   "as \"Answer: <integer>\".")
+
+
+def sct_likert_messages(vignette: str, hypothesis: str, new_info: str,
+                        earlier: Optional[Sequence[str]] = None, reason: bool = False) -> List[Dict[str, str]]:
+    """Direct SCT question (free-text comparator for graph-mediated updating). ``earlier``: findings already
+    revealed at previous timesteps, so the model sees the same accumulated evidence as the graph system.
+    ``reason``: brief reasoning before a final "Answer: k" line (the stronger free-text comparator)."""
+    block = ("Findings already known:\n" + "\n".join(f"- {e}" for e in earlier) + "\n") if earlier else ""
+    user = SCT_USER.format(vignette=vignette, earlier_block=block, hypothesis=hypothesis, new_info=new_info)
+    system = SCT_SYSTEM
+    if reason:
+        user = user.replace("Answer with the integer only.", SCT_REASON_TAIL)
+        system = SCT_SYSTEM.replace("Answer with a single integer from -2 to 2.",
+                                    "End with a single integer from -2 to 2.")
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def teacher_messages(case: str, reasoning: str, final_dx: str, kg_text: Optional[str]) -> List[Dict[str, str]]:

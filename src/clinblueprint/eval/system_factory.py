@@ -48,10 +48,18 @@ def build_system(spec: Dict[str, Any], cfg: Dict[str, Any], shared: Dict[str, An
             drafter = StaticDrafter({})
         else:
             # no adapter = untuned backbone + drafter prompt = the schema-guided prompting baseline
-            from clinblueprint.models.drafter import LMGraphDrafter
+            if spec.get("server"):
+                # local OpenAI-compatible server (vLLM + LoRA); assert_local runs in LocalChatClient
+                from clinblueprint.models.drafter import ServerGraphDrafter
+                from clinblueprint.models.local_server import LocalChatClient, ServerConfig
 
-            model, tok = _model(spec, cfg, shared)
-            drafter = LMGraphDrafter(model, tok, kg)
+                client = LocalChatClient(ServerConfig.from_dict(spec["server"]), cfg.get("provenance", "physionet"))
+                drafter = ServerGraphDrafter(client, kg, guided=spec.get("guided", True))
+            else:
+                from clinblueprint.models.drafter import LMGraphDrafter
+
+                model, tok = _model(spec, cfg, shared)
+                drafter = LMGraphDrafter(model, tok, kg)
             wrap = spec.get("drafter_wrapper")
             if wrap == "self_refine":
                 from clinblueprint.baselines.refine_and_sample import SelfRefineDrafter

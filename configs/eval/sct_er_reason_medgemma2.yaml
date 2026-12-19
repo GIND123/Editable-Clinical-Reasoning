@@ -1,0 +1,49 @@
+# Claim A on ER-Reason SCT with MedGemma 2 4B (E4B), untuned: graph-mediated vs free-text Likert.
+# Same items, dev/test split (seed 0, patient-grouped) and protocol as configs/eval/sct_er_reason_v0_1.yaml.
+# ER-Reason (UCSF) is not listed among MedGemma 2's training data, so it is a clean test for this model.
+# Local only: server from scripts/serve_medgemma2.sh (localhost:8013).
+#   clinblueprint evaluate-sct --config configs/eval/sct_er_reason_medgemma2.yaml
+provenance: physionet
+output_dir: outputs/eval/sct_er_reason_medgemma2
+sct_items: data/processed/er_reason/er_reason.sct.jsonl
+dev_frac: 0.3
+seed: 0
+kg_dir: null
+systems:
+  - {type: clinblueprint, name: medgemma2_graph, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  # unguided, MedGemma 2 explains instead of answering and is cut off (97% unparsed on 14 Dec): kept as a record
+  - {type: direct_likert, name: medgemma2_direct,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  - {type: direct_likert, name: medgemma2_direct_guided, guided: true,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  # guided: choice (14 Dec): the reply is exactly one of -2..2. The JSON form allows free whitespace and
+  # Qwen3-4B filled its 16 tokens with blank lines (84% unparsed), so base_direct_guided is not usable
+  - {type: direct_likert, name: medgemma2_direct_choice, guided: choice,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 64}}
+  # stronger free-text comparator: brief reasoning, then "Answer: k" (added 14 Dec, after the guided result)
+  - {type: direct_likert, name: medgemma2_direct_reasoned, reason: true,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 1024, enable_thinking: false, concurrency: 64}}
+  # F18 + Phase 2 (14 Dec): MedGemma 2 trained with the v0.1 recipe + link task (serve_medgemma2.sh ADAPTER=...)
+  - {type: clinblueprint, name: mg2_v0_2_link, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  # F19 (exploratory, devised after the 9 Dec results): the link prompt names the asked hypothesis
+  - {type: clinblueprint, name: medgemma2_graph_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: mg2_v0_2_link_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  # F18 v2 (15 Dec, NMI_GAP_ANALYSIS §9.7): focus-consistent link training, fewer empty targets
+  - {type: clinblueprint, name: mg2_f18v2, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: mg2_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}
+  - {type: clinblueprint, name: mg2_f18v2_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8013/v1", model: mg2_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 64}}

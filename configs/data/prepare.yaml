@@ -9,7 +9,7 @@ medcasereasoning:
   train_jsonl: null    # null = load from Hugging Face (zou-lab/MedCaseReasoning)
   test_jsonl: null
 er_reason_dir: data/raw/physionet/er-reason
-er_reason_input_mode: one_liner_plus_history   # or ed_note_truncated
+er_reason_input_mode: one_liner_plus_prior_years   # leakage control (DATA_AUDIT, 9 Dec 2026); sensitivity: one_liner_plus_history, one_liner_only, ed_note_truncated
 mimic_cdm_dir: data/raw/physionet/mimic-iv-ext-cdm
 mimic_note_discharge: data/raw/physionet/mimic-iv-note/note/discharge.csv.gz
 mimic_note_limit: 60000

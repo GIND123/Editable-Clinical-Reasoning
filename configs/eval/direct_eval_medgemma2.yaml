@@ -1,0 +1,35 @@
+# DiReCT hospital notes with MedGemma 2 4B (E4B), untuned: graph vs free-text (CoT).
+# CONTAMINATED for this model: MedGemma 2 post-training lists MIMIC-IV-Note 2.2, the source of DiReCT's
+# discharge notes (configs/model/medgemma2_e4b.yaml). Report as a reference only, never as held-out accuracy.
+# PhysioNet credentialed: local servers only (LocalChatClient -> assert_local).
+#   bash scripts/serve_medgemma2.sh
+#   clinblueprint evaluate-public --config configs/eval/direct_eval_medgemma2.yaml --set phase=draft
+#   clinblueprint evaluate-public --config configs/eval/direct_eval_medgemma2.yaml --set phase=judge   (teacher server)
+#   clinblueprint evaluate-public --config configs/eval/direct_eval_medgemma2.yaml --set phase=report
+provenance: physionet
+output_dir: outputs/eval/direct_medgemma2
+test_sets:
+  direct_fold0: data/benchmark/available/direct_fold0.cases.jsonl
+  direct_all: data/processed/available/direct.all.records.jsonl
+systems:
+  medgemma2_graph:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
+  medgemma2_cot:
+    kind: cot
+    server: {endpoint: "http://127.0.0.1:8013/v1", model: medgemma2, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 96}
+  medgemma2_v0_2_link:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8013/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
+  medgemma2_f18v2:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8013/v1", model: mg2_f18v2, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 96}
+judge:
+  server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
+           enable_thinking: false, concurrency: 64}
+paired_reference: medgemma2_cot
+mnm_exclusion_min_strength: 0.9
