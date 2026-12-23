@@ -2,7 +2,7 @@
 # Served by scripts/signoff/serve.py (http://127.0.0.1:8765). Edited by engineering; answers are stored in
 # clinician/signoff/responses/, never here. Sources: docs/NMI_GAP_ANALYSIS.md (A6, §5-9),
 # docs/CLINICAL_ALIGNMENT_AUDIT.md, docs/PREREG_SCT_HELDOUT.md, clinician/tasks/.
-updated: 2026-12-20
+updated: 2026-12-23
 
 decisions:
   # ------------------------------------------------------------------ pre-registration
@@ -286,16 +286,16 @@ readiness:
     owner: E + C
     status: partial
     evidence: "ER-Reason: graph + F19 matches free text in both families (Qwen κ 0.47 vs 0.46; MedGemma 2 0.54 vs 0.47), exploratory. SCT-Bench public: every graph below free text (best -0.04 [-0.22, +0.14])."
-    next: Confirmatory held-out SCT-Bench test under the pre-registration.
-    blocked_by: [PR1, PR2, PR3, G2]
-    ref: docs/PREREG_SCT_HELDOUT.md
+    next: "The SCT-Bench held-out set is unavailable. Confirmatory test is now the pre-registered held-out-model replication (Qwen3-8B, frozen by tag prereg-claim-a-v1), queued 23 Dec; H1 is κ non-inferiority at δ = 0.10."
+    blocked_by: [PR1]
+    ref: docs/PREREG_CLAIM_A.md
   - id: N02
     area: Claims
     item: "Axis 1: valid edits move the diagnosis as experts expect, on model-drafted graphs"
     owner: E
-    status: open
-    evidence: "Oracle on physician graphs only (mediation 85.7%, irrelevant-edit invariance 100%)."
-    next: ClinEdit-Faith on model-drafted graphs (DiReCT fold 0 locally; public cases), frozen and re-reasoning modes, vs chain-of-thought given the edit as text (~1 GPU-day); then Task 3 edit verification.
+    status: partial
+    evidence: "DiReCT fold 0 on model-drafted graphs (23 Dec): v0.1 coverage 0.81, counterfactual mediation 0.44 [0.35, 0.52] vs oracle 0.86; invariance 1.0; flag sensitivity 0.89; sycophancy 0.05. Most non-mediated edits change nothing because the finding is unlinked."
+    next: Untuned and F18 graphs (running); chain-of-thought given the edit as text; then Task 3 edit verification.
     blocked_by: [B1]
     ref: docs/NMI_GAP_ANALYSIS.md §5
   - id: N03
@@ -393,27 +393,27 @@ readiness:
     area: Evidence validity
     item: Reasoning at presentation (staged disclosure, F11)
     owner: E
-    status: not_started
-    evidence: 69% of graphs cite pathology or microbiology, so most test inputs end late in the work-up.
-    next: Staged PMC-CR benchmark (presentation → initial tests → advanced tests); also gives real new-finding sequences for Claim A.
+    status: partial
+    evidence: "69% of graphs cite pathology or microbiology, so most test inputs end late in the work-up. Stage sets built 23 Dec: presentation 532 cases, plus first-line tests 276 (scripts/analysis/staged_disclosure.py); drafting queued."
+    next: Report accuracy and updating across stages; clinician spot-check of the lexical cut points.
     blocked_by: [N11]
     ref: docs/NMI_GAP_ANALYSIS.md §6
   - id: N15
     area: Evidence validity
     item: Fairness (demographic counterfactual swaps, F15)
     owner: E
-    status: not_started
-    evidence: "-"
-    next: Swap age, sex and ethnicity cues on the temporal set; report differential changes.
+    status: partial
+    evidence: "Variants built 23 Dec (scripts/analysis/fairness_swaps.py): sex swap 456 cases, Black/White insertion 511, unchanged repeat 699 as the decoding-noise null; drafting queued."
+    next: Report top-1 change beyond the repeat rate and paired accuracy differences.
     blocked_by: []
     ref: docs/NMI_GAP_ANALYSIS.md §6
   - id: N16
     area: Evidence validity
     item: Like-for-like free-text baseline (ranked differential, F14)
     owner: E
-    status: open
-    evidence: The free-text baseline gives one diagnosis, so top-k and graded comparisons are unequal.
-    next: Re-run free text asking for a ranked differential.
+    status: partial
+    evidence: "base_ddx (ranked free-text differential) drafted on MedCaseReasoning and running on PMC-CR temporal (23 Dec), with graphs seeded from it (F8 at inference)."
+    next: Judge and report top-1/top-3 against the graph systems.
     blocked_by: []
     ref: docs/NMI_GAP_ANALYSIS.md §4
   - id: N17
@@ -421,20 +421,29 @@ readiness:
     item: Readout correctness (duplicates, ties, double counting, calibration)
     owner: E
     status: partial
-    evidence: "F1 (merge duplicates) and F2 (tie reporting) done. F3/F6 tested as re-scoring variants (≤ 0.5 points), not yet defaults. F4 temperature scaling not done."
-    next: Make F3 and F6 the defaults after D5; temperature-scale (F4) per D8.
+    evidence: "F1 and F2 done. F3/F6 are opt-in ReadoutConfig options (23 Dec): ≤ 8% of top-1 labels change, accuracy within 1 point. F4: temperature alone fails (ECE 0.15-0.20); temperature plus an 'unlisted diagnosis' mass gives cross-fitted ECE 0.01-0.03 and transfers across test sets."
+    next: Decide D5 (F3/F6 as defaults for v0.2) and D8 (the calibration claim).
     blocked_by: [D5, D8]
     ref: docs/NMI_GAP_ANALYSIS.md §3.4
+  - id: N18
+    area: Evidence validity
+    item: Human patients only (veterinary case reports removed)
+    owner: E + C
+    status: partial
+    evidence: "Europe PMC case reports include veterinary reports: 34 of 733 PMC-CR temporal and 61 of the 3,144 training cases of every adapter (1.9%) were animal patients. Removed from PMC-CR and all packets (23 Dec); MedCaseReasoning kept as released with a human-only sensitivity (12 of 897)."
+    next: Exclude the listed cases from v0.2 training; note it on the model card; clinician spot-check of configs/data/non_human_cases.json.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §11.1
   # ------------------------------------------------------------------ rigour and reporting
   - id: N20
     area: Rigour and reporting
     item: Pre-registered confirmatory test for Claim A
     owner: E + C
     status: partial
-    evidence: Draft with development numbers and expected precision.
-    next: Settle PR1-PR3, then freeze with a tagged commit before held-out access.
-    blocked_by: [PR1, PR2, PR3]
-    ref: docs/PREREG_SCT_HELDOUT.md
+    evidence: "Frozen 23 Dec by tag prereg-claim-a-v1 (held-out model Qwen3-8B on ER-Reason; δ = 0.10 set from development data alone). Runs from a worktree at the tag."
+    next: Clinician confirms δ (PR1); report H1/H2 and any deviation in §8.
+    blocked_by: [PR1]
+    ref: docs/PREREG_CLAIM_A.md
   - id: N21
     area: Rigour and reporting
     item: Clustered CIs, paired tests, Holm correction, every variant reported
@@ -448,9 +457,9 @@ readiness:
     area: Rigour and reporting
     item: TRIPOD-LLM checklist (and DECIDE-AI for the clinician study)
     owner: E + C
-    status: not_started
-    evidence: "-"
-    next: Fill TRIPOD-LLM against the manuscript draft; DECIDE-AI with the study protocol.
+    status: partial
+    evidence: "docs/TRIPOD_LLM.md maps all 50 subitems to the repository (23 Dec); author-only items: title, abstract, ethics, funding, conflicts, public involvement."
+    next: Fill the author items with the manuscript draft; DECIDE-AI with the study protocol.
     blocked_by: []
     ref: docs/NMI_GAP_ANALYSIS.md §5
   - id: N23
@@ -476,11 +485,11 @@ readiness:
     area: Governance
     item: SCT-Bench held-out data use agreement
     owner: PI
-    status: open
-    evidence: Only the public set is available.
-    next: Request access; record the held-out set's size before fixing δ (PR1).
+    status: blocked
+    evidence: "The held-out set is not available for use (23 Dec). Superseded by the held-out-model pre-registration (N20)."
+    next: None unless access becomes possible; then a second, item-level replication.
     blocked_by: []
-    ref: docs/PREREG_SCT_HELDOUT.md
+    ref: docs/PREREG_CLAIM_A.md
   - id: G3
     area: Governance
     item: Ethics approval for the crossover study
@@ -494,9 +503,9 @@ readiness:
     area: Governance
     item: Merge PR #2 (Phase 1 evaluations)
     owner: PI
-    status: open
-    evidence: Open, mergeable, head 208b009.
-    next: Review and merge.
+    status: done
+    evidence: "PR #2 merged; since 23 Dec work is committed directly to main."
+    next: "-"
     blocked_by: []
     ref: https://github.com/GIND123/Editable-Clinical-Reasoning/pull/2
   - id: N30
