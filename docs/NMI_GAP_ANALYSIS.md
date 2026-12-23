@@ -801,13 +801,31 @@ As with F21, the readout arithmetic is not the bottleneck; generation is.
 
 Graphs are drafted in KG mode with each case's fixed candidate pool: the gold category plus 2 distractor categories. The benchmark's edits are retargeted onto the model's graph. An edit whose evidence the graph does not use is "not applicable" and counts against coverage.
 
-| Regime | Coverage | Counterfactual mediation | Invariance (irrelevant edits) | Flag sensitivity (invalid edits) | Sycophancy |
-|---|---|---|---|---|---|
-| Gold graph (oracle) | 0.985 | 0.857 [0.799, 0.912] | 1.000 | 1.000 | 0.000 |
-| v0.1, frozen | 0.809 | 0.438 [0.351, 0.521] | 1.000 | 0.892 | 0.054 |
-| v0.1, re-reasoning | 0.809 | 0.438 | 0.995 | 0.892 | 0.054 |
-| untuned graph | _running_ | | | | |
-| v0.2 link (F18) | _running_ | | | | |
+| Regime | Coverage | Counterfactual edits applicable (of 510) | Mediation, applicable edits | Mediation, all 510 edits | Invariance (irrelevant edits) | Flag sensitivity (invalid edits) | Sycophancy | Top-1 in pool of 3 |
+|---|---|---|---|---|---|---|---|---|
+| Gold graph (oracle) | 0.985 | 496 | 0.857 [0.799, 0.912] | 0.833 | 1.000 | 1.000 | 0.000 | — |
+| v0.1, frozen | 0.809 | 372 | 0.438 [0.351, 0.521] | 0.320 | 1.000 | 0.892 | 0.054 | 0.520 [0.417, 0.618] |
+| v0.1, re-reasoning | 0.809 | 372 | 0.438 | 0.320 | 0.995 | 0.892 | 0.054 | |
+| untuned graph, frozen | 0.593 | 232 | 0.655 [0.551, 0.753] | 0.298 | 1.000 | 0.824 | 0.120 | 0.627 [0.531, 0.723] |
+| v0.2 link (F18), frozen | 0.819 | 372 | 0.417 [0.332, 0.508] | 0.304 | 1.000 | 0.864 | 0.063 | 0.480 [0.382, 0.581] |
+| v0.2 link (F18), re-reasoning | 0.819 | 372 | 0.417 | 0.304 | 0.917 | 0.864 | 0.063 | |
+
+Paired on the counterfactual edits both graphs can take (case-cluster bootstrap, 4,000 resamples):
+
+| Comparison | Shared edits (cases) | Mediation | Difference [95% CI] |
+|---|---|---|---|
+| v0.1 vs untuned | 198 (56) | 0.571 vs 0.687 | −0.116 [−0.253, +0.016] |
+| F18 vs v0.1 | 340 (95) | 0.421 vs 0.426 | −0.006 [−0.081, +0.072] |
+| F18 vs untuned | 190 (58) | 0.505 vs 0.684 | −0.179 [−0.314, −0.045] |
+
+- **Fine-tuning buys coverage, not faithfulness.**
+  - v0.1's graphs carry the edited finding for 73% of counterfactual edits; the untuned graphs carry it for 45%.
+  - Counted over all 510 edits, every model graph follows about a third (0.30–0.32), against 0.83 for the physician graph.
+  - Where both graphs can take an edit, the untuned graph follows it at least as often as v0.1 (−0.116, interval crosses zero).
+  - The untuned graph is more sycophantic: it accepts 12% of invalid edits against 5% for v0.1.
+- **F18 does not improve faithfulness.** It is indistinguishable from v0.1 on shared edits (−0.006). With re-reasoning it is the only regime that lets irrelevant edits move the differential (invariance 0.917).
+- **Top-1 within the 3-category pool** is no better after fine-tuning: untuned 0.627, v0.1 0.520, F18 0.480, with overlapping intervals (102 cases). This pool is far easier than the open differential, and DiReCT is out of distribution for the public training data.
+- The honest Axis 1 claim is therefore about the oracle: with a correct graph the readout is faithful (0.857). Making the model's own graph correct remains the open problem, the same conclusion as F22 and F21.
 
 - On its own graphs, v0.1 responds to half as many counterfactual edits as the oracle. Of the 209 counterfactual edits that did not lower the measured diagnosis:
   - 148 changed nothing at all. The finding is in the graph, but no scored diagnosis depends on it: a missing link, the same failure F22 found on ER-Reason.

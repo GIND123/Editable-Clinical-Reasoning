@@ -272,7 +272,7 @@ packets:
 
 unavailable:
   - task: Task 3 edit verification (~500 items)
-    reason: Needs ClinEdit-Faith items on model-drafted graphs (Axis 1), not yet generated.
+    reason: Edits retargeted onto model-drafted graphs exist (DiReCT fold 0, 23 Dec), but they are credentialed data and no local review packet has been built yet.
   - task: Task 5 validator adjudication
     reason: Needs the trained validator (Axis 2), not yet trained.
   - task: Crossover study (Axis 4)
@@ -294,8 +294,8 @@ readiness:
     item: "Axis 1: valid edits move the diagnosis as experts expect, on model-drafted graphs"
     owner: E
     status: partial
-    evidence: "DiReCT fold 0 on model-drafted graphs (23 Dec): v0.1 coverage 0.81, counterfactual mediation 0.44 [0.35, 0.52] vs oracle 0.86; invariance 1.0; flag sensitivity 0.89; sycophancy 0.05. Most non-mediated edits change nothing because the finding is unlinked."
-    next: Untuned and F18 graphs (running); chain-of-thought given the edit as text; then Task 3 edit verification.
+    evidence: "DiReCT fold 0 on model-drafted graphs (23 Dec): v0.1 coverage 0.81, counterfactual mediation 0.44 [0.35, 0.52] vs oracle 0.86; invariance 1.0; flag sensitivity 0.89; sycophancy 0.05. Over all 510 counterfactual edits every model graph follows about a third (v0.1 0.32, untuned 0.30, F18 0.30) vs oracle 0.83. Fine-tuning raises coverage (73% vs 45% of edits) but not faithfulness: on shared edits the untuned graph mediates at least as often (difference -0.12 [-0.25, +0.02]); F18 equals v0.1 (-0.01). Most non-mediated edits change nothing because the finding is unlinked."
+    next: Chain-of-thought given the edit as text; then Task 3 edit verification.
     blocked_by: [B1]
     ref: docs/NMI_GAP_ANALYSIS.md §5
   - id: N03
