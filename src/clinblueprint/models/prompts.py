@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Dict, List, Optional, Sequence
 
 from clinblueprint.schema.serialize import DRAFTER_JSON_SCHEMA
@@ -183,6 +184,61 @@ def cot_messages(note: str, candidates: Optional[Sequence[str]] = None) -> List[
     block = ("Candidate diagnoses:\n" + "\n".join(f"- {c}" for c in candidates) + "\n\n") if candidates else ""
     return [{"role": "system", "content": COT_SYSTEM},
             {"role": "user", "content": COT_USER.format(note=note, candidates_block=block)}]
+
+
+# F14 (audit A6): the free-text baseline gives a ranked differential, so top-k comparisons are like for like.
+DDX_SYSTEM = ("You are an experienced physician. Reason step by step about the case, then give your differential "
+              "diagnosis, most likely first.")
+DDX_USER = """Clinical note:
+{note}
+
+Think step by step. Then end with your differential diagnosis, most likely first, in exactly this form:
+Differential:
+1. <diagnosis>
+2. <diagnosis>
+3. <diagnosis>
+4. <diagnosis>
+5. <diagnosis>"""
+
+_DDX_ITEM = re.compile(r"^\s*(?:\d{1,2}[.)]|[-*•])\s+(.+?)\s*$")
+
+
+def ddx_messages(note: str) -> List[Dict[str, str]]:
+    return [{"role": "system", "content": DDX_SYSTEM}, {"role": "user", "content": DDX_USER.format(note=note)}]
+
+
+def parse_ddx(text: str, k: int = 5) -> List[str]:
+    """Ranked diagnoses after the last 'Differential:' header (numbered or bulleted lines); [] if absent."""
+    parts = re.split(r"(?im)^\s*\**\s*differential(?: diagnosis)?\s*\**\s*:\s*\**\s*$", text or "")
+    if len(parts) < 2:
+        return []
+    out: List[str] = []
+    for line in parts[-1].splitlines():
+        m = _DDX_ITEM.match(line)
+        if not m:
+            if out and line.strip():
+                break  # prose after the list
+            continue
+        dx = re.sub(r"\s*[(\[—–-]\s*(most likely|likely|less likely|unlikely).*$", "", m.group(1), flags=re.I)
+        dx = dx.strip().strip("*").strip().rstrip(".").strip()
+        # a trailing parenthetical that qualifies rather than names ("(due to ...)", "(though less likely ...)")
+        dx = re.sub(r"\s*\((?:(?:due|secondary|related|leading|owing) to|caused by|from|to|with|though|although|"
+                    r"e\.g\.|i\.e\.|likely|less|most|unlikely|possibl[ey]|given|if|especially|given)\b[^()]*\)\s*$",
+                    "", dx, flags=re.I)
+        dx = re.sub(r"\s*\((?:[^()\s]+\s+){3,}[^()]*\)\s*$", "", dx).strip()  # any parenthetical of 4+ words
+        if dx and dx.lower() not in {d.lower() for d in out}:
+            out.append(dx)
+        if len(out) == k:
+            break
+    return out
+
+
+# F8 at inference (exploratory): the graph weighs the hypotheses of an initial free-text assessment. The readout
+# still ranks only from the graph's evidence; the seeds only widen which diagnoses are considered.
+def seeded_kg_text(candidates: Sequence[str]) -> str:
+    return ("(open-ended: name diagnoses freely, category 'open'. Hypotheses from an initial assessment, to weigh "
+            "against the evidence; keep each in your differential and add any other the findings call for: "
+            + "; ".join(candidates) + ")")
 
 
 SCT_SYSTEM = ("You are an experienced emergency physician answering a Script Concordance Test item. "

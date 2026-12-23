@@ -1,0 +1,43 @@
+# F14 + F8 at inference (exploratory, audit A6): a ranked free-text differential, and graphs seeded with it.
+# Same output_dir as public_eval.yaml, so the v0.1 drafts and the judge cache are reused; only new systems draft.
+#   clinblueprint evaluate-public --config configs/eval/public_eval_seeded.yaml --set phase=draft|judge|report
+# Student server: GPU_UTIL=0.40 EXTRA_LORA="cb_v0_2_link=... cb_f18v2=..." scripts/serve_student.sh (port 8012)
+# Judge server:   scripts/serve_teacher.sh (port 8011)
+output_dir: outputs/eval/public_v0_1
+test_sets:
+  mcr_test: data/processed/available/medcasereasoning.test.records.jsonl
+  pmc_cr_temporal: data/processed/public/pmc_cr.temporal_test.records.jsonl
+systems:
+  clinblueprint:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+  base_graph:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+  base_cot:
+    kind: cot
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 64}
+  base_ddx:                     # F14: free text, ranked differential (top 5)
+    kind: ddx
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 64}
+  base_graph_seeded:            # F8 at inference: untuned graph weighing base_ddx's hypotheses
+    kind: graph
+    seed_from: base_ddx
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+  clinblueprint_seeded:         # v0.1 graph weighing base_ddx's hypotheses (same backbone, adapter on)
+    kind: graph
+    seed_from: base_ddx
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+judge:
+  server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
+           enable_thinking: false, concurrency: 64}
+paired_references: [base_cot, base_ddx, base_graph]
+mnm_exclusion_min_strength: 0.9
+leak_verdicts:
+  - data/interim/leak/medcasereasoning_test.leak.jsonl

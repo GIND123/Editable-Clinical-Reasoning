@@ -93,6 +93,14 @@ def phase_draft(cfg: Dict[str, Any]) -> None:
         kind = scfg_d.get("kind", "graph")
         for tname, tpath in cfg["test_sets"].items():
             recs = _cases(tpath, cfg.get("limit"))
+            seeds: Dict[str, List[str]] = {}
+            if scfg_d.get("seed_from"):  # F8 at inference: the differential of a "ddx" system seeds the graph
+                seed_path = Path(out) / f"{scfg_d['seed_from']}.{tname}.raw.jsonl"
+                if not seed_path.exists():
+                    print(f"[eval:{sysname}:{tname}] no seeds yet ({seed_path.name}); skipped", flush=True)
+                    continue
+                seeds = {r["case_id"]: P.parse_ddx(r.get("text", "")) for r in iter_jsonl(seed_path)}
+                recs = [r for r in recs if r.case_id in seeds]
             cache = Path(out) / f"{sysname}.{tname}.raw.jsonl"
             done = {r["case_id"] for r in iter_jsonl(cache)} if cache.exists() else set()
             todo = [r for r in recs if r.case_id not in done]
@@ -100,16 +108,22 @@ def phase_draft(cfg: Dict[str, Any]) -> None:
             lock = threading.Lock()
             with open(cache, "a", encoding="utf-8") as fh:
                 def work(rec: CaseRecord):
+                    seed = seeds.get(rec.case_id) or []
                     if kind == "graph":
-                        msgs = P.drafter_messages(rec.note, OPEN_KG_TEXT)
+                        kg = P.seeded_kg_text(seed) if seed else OPEN_KG_TEXT
+                        msgs = P.drafter_messages(rec.note, kg)
                         res = client.chat(msgs, json_schema=DRAFTER_JSON_SCHEMA if scfg_d.get("guided", True) else None,
                                           temperature=0.0)
+                    elif kind == "ddx":
+                        res = client.chat(P.ddx_messages(rec.note), temperature=0.0)
                     else:
                         res = client.chat(P.cot_messages(rec.note), temperature=0.0)
                     if res.get("finish_reason") == "error" and not str(res.get("error", "")).startswith("HTTP 400"):
                         return None  # server unavailable: leave for resume
                     row = {"case_id": rec.case_id, "text": res["text"], "finish_reason": res.get("finish_reason"),
                            "usage": res.get("usage")}
+                    if scfg_d.get("seed_from"):
+                        row["seeds"] = seed
                     with lock:
                         fh.write(json.dumps(row) + "\n")
                         fh.flush()
@@ -136,6 +150,12 @@ def score_case(rec: CaseRecord, raw: Dict[str, Any], kind: str, ro, judge,
         ans = _cot_answer(raw.get("text", ""))
         row.update({"parsed": ans is not None, "preds": [ans] if ans else []})
         return row
+    if kind == "ddx":
+        from clinblueprint.models.prompts import parse_ddx
+
+        ddx = parse_ddx(raw.get("text", ""))
+        row.update({"parsed": bool(ddx), "preds": ddx[:3], "ddx": ddx})
+        return row
     try:
         G = parse_graph_json(raw.get("text", ""), rec.case_id)
     except GraphParseError:
@@ -150,6 +170,12 @@ def score_case(rec: CaseRecord, raw: Dict[str, Any], kind: str, ro, judge,
     # F2 (audit A6): leaders tied on score are co-leading, not ranked by list order
     row["n_tied_top"] = int(np.isclose(ddx.scores, ddx.scores.max(), rtol=0, atol=1e-9).sum()) if ddx is not None and len(ddx) else 0
     row["parsed"] = True
+    if raw.get("seeds") is not None:  # F8 at inference: which seeds the graph kept, and where the leader came from
+        labels = {normalize_label(split_dx_key(k)[1]) for k in Gc.diagnoses}
+        row["seeds"] = raw["seeds"]
+        row["seeds_kept"] = sum(normalize_label(s) in labels for s in raw["seeds"])
+        row["leader_from_seeds"] = bool(row["preds"]) and normalize_label(row["preds"][0]) in {
+            normalize_label(s) for s in raw["seeds"]}
     if mnm_min_strength is not None:
         row["mnm_excluded_drafted"] = sum(m.status.value == "excluded" for m in Gc.must_not_miss.values())
         row["mnm_set_open"] = calibrate_mnm_exclusions(Gc, mnm_min_strength, readout=ro)
@@ -324,17 +350,18 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
                f"{res['leak_free']['top1']['mean']:.3f}", ""]
         if inds:
             md += [to_markdown(f"Clinical alignment: {sysname} / {tname}", res["clinical"]), ""]
-    ref = cfg.get("paired_reference")
-    for (sysname, tname), cases in per_case.items():
-        if not ref or sysname == ref or (ref, tname) not in per_case:
-            continue
-        base = per_case[(ref, tname)]
-        common = sorted(set(cases) & set(base))
-        for metric in ("top1", "top3"):
-            est, lo, hi = paired_cluster_bootstrap([cases[c][metric] for c in common], [base[c][metric] for c in common],
-                                                   common, n_boot=1000)
-            report["paired"].setdefault(f"{sysname}-vs-{ref}", {}).setdefault(tname, {})[metric] = {
-                "diff": round(est, 4), "lo": round(lo, 4), "hi": round(hi, 4), "n": len(common)}
+    refs = cfg.get("paired_references") or ([cfg["paired_reference"]] if cfg.get("paired_reference") else [])
+    for ref in refs:
+        for (sysname, tname), cases in per_case.items():
+            if sysname == ref or (ref, tname) not in per_case:
+                continue
+            base = per_case[(ref, tname)]
+            common = sorted(set(cases) & set(base))
+            for metric in ("top1", "top3"):
+                est, lo, hi = paired_cluster_bootstrap([cases[c][metric] for c in common],
+                                                       [base[c][metric] for c in common], common, n_boot=1000)
+                report["paired"].setdefault(f"{sysname}-vs-{ref}", {}).setdefault(tname, {})[metric] = {
+                    "diff": round(est, 4), "lo": round(lo, 4), "hi": round(hi, 4), "n": len(common)}
     write_json(out / "public_eval.report.json", report)
     (out / "public_eval.report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
