@@ -6,7 +6,7 @@ ClinBlueprint is a small (4–8B), locally run clinical language model. Its diag
 
 Target venue: *Nature Machine Intelligence* (Article). If you are the clinician co-author, start with **[CLINICAL.md](CLINICAL.md)**, then the **sign-off app**: `python scripts/signoff/serve.py`, open http://127.0.0.1:8765 ([clinician/signoff/](clinician/signoff/README.md)).
 
-**Current status (20 December 2026)**
+**Current status (24 December 2026)**
 - **Released:** [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1), a Qwen3-4B LoRA trained only on public CC BY case reports.
 - **Two model families:** Qwen3-4B and MedGemma 2 4B (E4B). MedGemma 2 was trained on MedCaseReasoning, PMC-OA and MIMIC-IV-Note, so for it only ER-Reason and SCT-Bench are clean tests.
 - **Belief updating (Claim A).** Agreement with physicians' updates on ER-Reason (κ, 559 items), and expert-panel credit on SCT-Bench public (46 items). The reference is each model's own free-text answer after brief reasoning:
@@ -27,12 +27,19 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   - **Link training.** F18 helped Qwen3-4B and hurt MedGemma 2, because its targets taught sparse linking. F18 v2 repairs MedGemma 2 but beats F19 alone in neither family.
   - **Where the graph fails (F22).** On ER-Reason, when the graph links the finding to the asked hypothesis, it gets the direction right at least as often as free text on the same items. The main error is not linking. On SCT-Bench, Qwen3-4B's links also point the wrong way more often.
 - **Hospital notes, DiReCT (507 cases, top-1):** free text 20.9%, v0.1 graph 17.4%, F18 graph 18.9%, F18 v2 graph 17.9% (Qwen3-4B). The exact principal diagnosis is missing from about 70% of the graphs, so the main loss is generating it, not ranking it. Re-ranking by note section (F21) did not help.
-- **Next:**
-  - confirm F19 on the held-out SCT-Bench set (DUA), under the draft pre-registration [PREREG_SCT_HELDOUT.md](docs/PREREG_SCT_HELDOUT.md);
-  - fix its margin δ against the held-out set's size;
-  - an explicit problem representation and broader hypothesis generation for hospital notes (F13, F8, F21), after clinician sign-off on the design;
-  - clinician sign-offs, now in the local sign-off app (§10 of the gap analysis): 19 decisions, 5 blinded review packets of 100 items (F17 judge validation, F16 label audit, Task 2 silver audit) and a 25-item NMI readiness audit.
-- Details are in [NMI_GAP_ANALYSIS.md §9](docs/NMI_GAP_ANALYSIS.md#9-progress-14-december-2026-medgemma-2-and-the-trained-link-step) (§10 for the 20 December sign-off app, §9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
+- **23–24 December** ([§11](docs/NMI_GAP_ANALYSIS.md#11-progress-23-december-2026-data-validity-calibration-readout-options-and-the-pre-registered-replication)):
+  - **Data validity.** Europe PMC's "Case Reports" type includes veterinary reports. They are removed from PMC-CR (temporal test now 699 human cases) and reported as a human-only sensitivity analysis on MedCaseReasoning (12 of 897). 61 of v0.1's 3,144 training cases (1.9%) were animals; v0.2 excludes them.
+  - **Calibration (F4).** Temperature alone leaves ECE at 0.15–0.20, because the correct diagnosis is often absent from the graph. Adding an "unlisted diagnosis" option brings it to 0.004–0.03 and transfers between test sets.
+  - **Readout options (F3, F6)** change accuracy by under 1 point: the readout is not the bottleneck.
+  - **ClinEdit-Faith on the model's own graphs (DiReCT fold 0).** Counted over all 510 counterfactual edits, every model graph follows about a third (v0.1 0.32, untuned 0.30, F18 0.30) against 0.83 for the physician graph. Fine-tuning raises how often the edited finding is in the graph (73% vs 45%), not how faithfully it is used.
+  - **Reporting:** TRIPOD-LLM checklist in [docs/TRIPOD_LLM.md](docs/TRIPOD_LLM.md).
+- **Running now (results to follow in §11):**
+  - the held-out SCT-Bench items are not available, so Claim A is replicated on a held-out *model* (Qwen3-8B), under the pre-registration frozen at tag `prereg-claim-a-v1`;
+  - a chain-of-thought SFT baseline matched to v0.1's data and training;
+  - a ranked free-text differential (F14) and graphs seeded from it (F8);
+  - demographic counterfactuals (F15) and staged disclosure (F11).
+- **Next:** clinician sign-offs in the local sign-off app (§10 of the gap analysis), and a second clinician rater for κ.
+- Details are in [NMI_GAP_ANALYSIS.md §11](docs/NMI_GAP_ANALYSIS.md#11-progress-23-december-2026-data-validity-calibration-readout-options-and-the-pre-registered-replication) (§9 for 14 December, §10 for the 20 December sign-off app, §9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
 
 ---
 
