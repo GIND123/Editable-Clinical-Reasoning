@@ -4,9 +4,9 @@
 
 ClinBlueprint is a small (4–8B), locally run clinical language model. Its diagnosis is computed *through* an explicit, typed reasoning graph that a clinician can edit. The graph holds observations quoted verbatim from the note, rationales, diagnoses from a diagnostic knowledge graph, and must-not-miss items. The project defines and tests **causal editability**, a property that can be measured and trained for, and ships the **ClinEdit-Faith** benchmark.
 
-Target venue: *Nature Machine Intelligence* (Article). If you are the clinician co-author, start with **[CLINICAL.md](CLINICAL.md)**.
+Target venue: *Nature Machine Intelligence* (Article). If you are the clinician co-author, start with **[CLINICAL.md](CLINICAL.md)**, then the **sign-off app**: `python scripts/signoff/serve.py`, open http://127.0.0.1:8765 ([clinician/signoff/](clinician/signoff/README.md)).
 
-**Current status (15 December 2026)**
+**Current status (20 December 2026)**
 - **Released:** [GOVINDFROM/ClinBlueprint-4B-PMC-v0.1](https://huggingface.co/GOVINDFROM/ClinBlueprint-4B-PMC-v0.1), a Qwen3-4B LoRA trained only on public CC BY case reports.
 - **Two model families:** Qwen3-4B and MedGemma 2 4B (E4B). MedGemma 2 was trained on MedCaseReasoning, PMC-OA and MIMIC-IV-Note, so for it only ER-Reason and SCT-Bench are clean tests.
 - **Belief updating (Claim A).** Agreement with physicians' updates on ER-Reason (κ, 559 items), and expert-panel credit on SCT-Bench public (46 items). The reference is each model's own free-text answer after brief reasoning:
@@ -31,8 +31,8 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   - confirm F19 on the held-out SCT-Bench set (DUA), under the draft pre-registration [PREREG_SCT_HELDOUT.md](docs/PREREG_SCT_HELDOUT.md);
   - fix its margin δ against the held-out set's size;
   - an explicit problem representation and broader hypothesis generation for hospital notes (F13, F8, F21), after clinician sign-off on the design;
-  - clinician sign-offs.
-- Details are in [NMI_GAP_ANALYSIS.md §9](docs/NMI_GAP_ANALYSIS.md#9-progress-14-december-2026-medgemma-2-and-the-trained-link-step) (§9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
+  - clinician sign-offs, now in the local sign-off app (§10 of the gap analysis): 19 decisions, 5 blinded review packets of 100 items (F17 judge validation, F16 label audit, Task 2 silver audit) and a 25-item NMI readiness audit.
+- Details are in [NMI_GAP_ANALYSIS.md §9](docs/NMI_GAP_ANALYSIS.md#9-progress-14-december-2026-medgemma-2-and-the-trained-link-step) (§10 for the 20 December sign-off app, §9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
 
 ---
 
@@ -343,7 +343,7 @@ Details: [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 git clone https://github.com/GIND123/Editable-Clinical-Reasoning && cd Editable-Clinical-Reasoning
 python -m venv .venv && source .venv/bin/activate          # Python >= 3.10
 pip install -e ".[dev]"                                    # core: CPU only
-pytest                                                     # 69 tests on synthetic fixtures
+pytest                                                     # 88 tests on synthetic fixtures
 python examples/toy_demo.py                                # edit propagation / flag / override / invariance
 
 # GPU host (one 48 GB card)
@@ -464,6 +464,7 @@ src/clinblueprint/
   risk/node_risk.py · risk/ltt.py   Claim C
   study/design.py            Williams randomisation, power simulation, GEE analysis
   compliance/guard.py        local-only guard, public-release guard, small-cell suppression
+  signoff/store.py · results.py · stats.py   sign-off storage, blinding, κ with bootstrap CIs
   utils/config.py · utils/io.py
   cli.py                     `clinblueprint <command>`
 
@@ -479,10 +480,12 @@ scripts/data/       link_direct_subjects.py · convert_sct_bench.py
 scripts/mech/       check_tooling.py
 scripts/            check_access.py · export_audit_sheets.py · run_pipeline.sh · serve_teacher.sh · serve_student.sh
 scripts/release/    push_public_model.py (gated Hugging Face release with generated model card)
+scripts/signoff/    build_packets.py · serve.py (clinician sign-off app, 127.0.0.1 only) · report.py (record and --apply)
 examples/toy_demo.py                    synthetic end-to-end demo
-tests/                                  69 unit tests + synthetic fixtures (DiReCT-format case, toy KG)
+tests/                                  88 unit tests + synthetic fixtures (DiReCT-format case, toy KG)
 benchmark/clinedit_faith/               spec, datasheet, JSON schemas
 clinician/                              task instructions (01–05), study protocol, pre-registration, rater instructions
+clinician/signoff/                      sign-off app: registry.yaml (decisions, packets, NMI readiness), app/ (local web page), responses/
 paper/                                  main.tex, references.bib, FIGURE_PLAN.md, presubmission_enquiry.md
 docs/                                   IDEA, ARCHITECTURE, DATASETS, TRAINING, EVALUATION, MECHANISTIC,
                                         DECISION_GATES, COMPLIANCE, EXPERIMENTS, REVIEWER_FAQ, LITERATURE_SEARCH_LOG,
@@ -494,7 +497,7 @@ data/ · outputs/                        git-ignored (README placeholders only)
 
 | Status | Components |
 |---|---|
-| **Implemented and unit-tested on CPU** (69 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade, including merging of duplicate diagnoses (F1); hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); tie reporting (F2); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver with a patient-grouped dev/test split; Likert parsing; guided link step; ER-Reason 1.1.0 loader (gold alignment, prior-year leakage control, patient groups); compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
+| **Implemented and unit-tested on CPU** (88 tests, synthetic data) | Graph schema and serialisation; DiReCT parser; KG; hard checks and cascade, including merging of duplicate diagnoses (F1); hard and linear readouts (monotonicity, drafter-p ignored, sign constraints); tie reporting (F2); edit operators; validator rules (polarity, numeric, new information); hypothetical / assertion / override pipeline; edit generator; text adapter; retargeting; mediation, non-sycophancy, SCT, bootstrap and DiReCT metrics; oracle-graph benchmark run end to end; sequential SCT driver with a patient-grouped dev/test split; Likert parsing; guided link step; ER-Reason 1.1.0 loader (gold alignment, prior-year leakage control, patient groups); compliance guard; patient-level folds; Learn-then-Test; study randomisation and power; GRPO rewards |
 | **Run on real data** | Loaders for DiReCT, MedCaseReasoning, PMC-CR, MIMIC-IV-Ext-CDM, MIMIC-IV-Note, ER-Reason 1.1.0 and SCT-Bench public ([DATA_AUDIT.md](docs/DATA_AUDIT.md)); silver generation with the local teacher; graph SFT (v0.1, released); drafter served with vLLM; local LLM judge; public evaluation and model card; sequential SCT on ER-Reason and SCT-Bench public; free-text Likert comparators for SCT (answer only, constrained to −2…2, brief reasoning then answer); DiReCT hospital-note evaluation; hierarchical DiReCT scoring (F9); link-step training (F18, F18 v2) on Qwen3-4B and MedGemma 2; hypothesis-focused linking (F19); SCT error decomposition (F22); principal-problem readout rules and headroom (F21, exploratory); MedGemma 2 serving and LoRA training (`scripts/run_link_phase2.sh`); A6 analysis scripts (`scripts/analysis/`) |
 | **Implemented, needs a GPU run and real data** | Verbaliser; candidate scoring; CoT-SFT (smoke run only); validator training; faithfulness head; DPO; note-edit, in-context and counterfactual multi-agent systems; full mechanistic suite |
 | **To build** | Drafted principal problem / problem representation (F21, F13); staged-disclosure benchmark (F11); clinician-study web interface (interactive graph editing; the participant instructions describe it); figure scripts (`paper/figures/make_fig*.py`); TRL GRPO wrapper (rewards exist); ITCR stop-only baseline |
@@ -542,10 +545,13 @@ Do these before real runs and before submission:
 | [docs/REVIEWER_FAQ.md](docs/REVIEWER_FAQ.md) | Anticipated objections |
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Data governance and releases |
 | [docs/CLINICAL_ALIGNMENT_AUDIT.md](docs/CLINICAL_ALIGNMENT_AUDIT.md) | Does the pipeline reason like a clinician? Stage mapping, patient perspective, real vs synthetic data, scorecard, audit log |
+| [docs/PREREG_SCT_HELDOUT.md](docs/PREREG_SCT_HELDOUT.md) | Draft pre-registration of the held-out SCT-Bench test (Claim A) |
 | [docs/NMI_GAP_ANALYSIS.md](docs/NMI_GAP_ANALYSIS.md) | Step-by-step comparison of v0.1 with the clinical procedure, where accuracy is lost, and what NMI still needs (audit A6) |
 | [docs/LITERATURE_SEARCH_LOG.md](docs/LITERATURE_SEARCH_LOG.md) | PubMed / medRxiv / GitHub verification log with DOIs |
 | [benchmark/clinedit_faith/](benchmark/clinedit_faith/) | Benchmark spec, datasheet, schemas |
 | [clinician/](clinician/) | Clinician tasks and study documents |
+| [clinician/signoff/](clinician/signoff/README.md) | Clinician sign-off app: decisions, blinded reviews, NMI readiness audit |
+| [docs/CLINICAL_SIGNOFF.md](docs/CLINICAL_SIGNOFF.md) | Generated sign-off record (decisions, review progress, judge agreement) |
 | [paper/](paper/) | Manuscript skeleton, figure plan, bibliography, presubmission enquiry |
 
 ## 20. Licence and citation

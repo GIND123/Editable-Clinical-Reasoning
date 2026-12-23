@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClinBlueprint · clinical sign-off</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">ClinBlueprint <span>clinical sign-off and NMI readiness</span></div>
+  <nav id="tabs" aria-label="Sections">
+    <button data-view="overview">Overview</button>
+    <button data-view="decisions">Decisions</button>
+    <button data-view="reviews">Reviews</button>
+    <button data-view="results">Results</button>
+  </nav>
+  <div class="who">
+    <label for="rater">Your initials</label>
+    <input id="rater" maxlength="5" autocomplete="off" spellcheck="false" placeholder="e.g. AB">
+    <span id="status" role="status" aria-live="polite"></span>
+  </div>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<script src="app.js"></script>
+</body>
+</html>

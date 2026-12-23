@@ -2,7 +2,7 @@
 
 **Why it matters.** Most training graphs are produced automatically from published case reasoning. Your audit estimates their error rate. That estimate goes in the paper and sets whether the filters must be tightened.
 
-**What you receive.** `clinician/review/silver_audit.csv`, a random 100 kept graphs (half MedCaseReasoning, half PMC-CR). Each row shows the case id and source, the published diagnosis, **the case text the model sees**, the authors' reasoning, the graph in readable form (observations, rationales, diagnoses, must-not-miss), the graph readout's top 3, and automatic flags from the clinical-alignment scorecard (e.g. "no discriminating finding", "most findings unused") that point at likely problems. All cases are public, openly licensed case reports, so no credentialing is needed.
+**What you receive.** The packet `task2_silver` in the sign-off app (`python scripts/signoff/serve.py`; source sheet `outputs/audit/clinician_review/silver_audit.csv`), a random 100 kept graphs (half MedCaseReasoning, half PMC-CR). Each row shows the case id and source, the published diagnosis, **the case text the model sees**, the authors' reasoning, the graph in readable form (observations, rationales, diagnoses, must-not-miss), the graph readout's top 3, and automatic flags from the clinical-alignment scorecard (e.g. "no discriminating finding", "most findings unused") that point at likely problems. All cases are public, openly licensed case reports, so no credentialing is needed.
 
 **Rubric (one row per graph)**
 | Column | Scale | Guidance |

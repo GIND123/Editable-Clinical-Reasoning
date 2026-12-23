@@ -2,6 +2,8 @@
 
 This file explains what we are building, why it matters clinically, how your expertise enters the project, and what we will ask of you. No machine-learning background is assumed. A glossary of technical terms is at the end.
 
+**Sign-off and review.** Everything we need you to decide or rate is in one local web page: run `python scripts/signoff/serve.py` and open http://127.0.0.1:8765. It lists what is still missing for the paper, the decisions only a clinician can make, and the blinded review packets. See [clinician/signoff/README.md](clinician/signoff/README.md).
+
 ---
 
 ## 1. The short version

@@ -64,9 +64,9 @@ The user requirement was explicit: do not rely on synthetic data. Every training
 | Case text (input) | **PMC-CR** (new): CC BY / CC0 PMC case reports via Europe PMC | Real, **verbatim** author text cut before the diagnostic moment | String and LLM leakage checks (`data/pmc_cases_build.py`) |
 | Final diagnosis | Published article | Real (LLM-extracted for PMC-CR) | Must not appear in the input |
 | Clinician reasoning | Authors' discussion | Real, extracted | PMC-CR keeps only statements whose quote is found verbatim in the article |
-| Reasoning graph (training target) | Local teacher (Qwen3.8-27B) from case + authors' reasoning + final diagnosis | **Derived ("silver")**, not physician-authored | Grounding, premise checks, final diagnosis must match and be supported; scorecard C1–C12; clinician audit of 100 (Task 3, **C**) |
+| Reasoning graph (training target) | Local teacher (Qwen3.8-27B) from case + authors' reasoning + final diagnosis | **Derived ("silver")**, not physician-authored | Grounding, premise checks, final diagnosis must match and be supported; scorecard C1–C12; clinician audit of 100 (Task 2, **C**) |
 | Temporal test set | PMC-CR first published ≥ 1 Jul 2025 | Real; after the backbone's release (29 Apr 2025) | Contamination-free by construction for the student backbone |
-| Benchmark edits | Program-generated from graphs | Synthetic by construction | Clinician verification sample (Task 4, **C**) |
+| Benchmark edits | Program-generated from graphs | Synthetic by construction | Clinician verification sample (Task 3, **C**) |
 | Verbaliser targets | Template renderings of the graph | Synthetic by design (faithful by construction) | — |
 | Toy fixtures | `tests/fixtures` | Synthetic | Never used for training |
 
@@ -76,7 +76,7 @@ The user requirement was explicit: do not rely on synthetic data. Every training
 |---|---|---|
 | A1 Architecture | Before data build | Section 2 mapping |
 | A2 Data | After harvest and case extraction | Licences, leakage, journal concentration, demographics, specialty and ICD-10 mix |
-| A3 Silver graphs | After the teacher run | Scorecard on silver graphs; manual review of a sample; clinician Task 3 (**C**) |
+| A3 Silver graphs | After the teacher run | Scorecard on silver graphs; manual review of a sample; clinician Task 2 (**C**) |
 | A4 Trained model | After each training run | Scorecard on model-drafted graphs for held-out cases; failure analysis of dangerous misses |
 | A5 Release | Before any public upload | Model-card claims checked against evidence; C1 and C10 gates; public-data guard |
 | A6 Procedure review | After each released model | Step-by-step comparison with the clinical procedure; where accuracy is lost; medical validity of links; readout logic; safety-list coverage ([NMI_GAP_ANALYSIS.md](NMI_GAP_ANALYSIS.md)) |
@@ -201,7 +201,7 @@ Actions: report top-3 alongside top-1 everywhere; C14 is a known v0.1 limitation
 * The training gate (C1 ≥ 0.95, C4 ≥ 0.80, C9 ≤ 0.10 for every source) passed. C14 (share of stated findings used as premises) stays below its 0.60 target in both sources. This is a known v0.1 limitation, listed on the model card.
 * PMC-CR rejections were for a final diagnosis that the graph did not support (74), a mismatched final diagnosis (32), too few rationales surviving the checks (66) and low grounding (46). Cases can fail more than one check.
 * The LLM leak judge flagged 224 of the 2,345 MedCaseReasoning silver inputs (9.6%). These, and the string-detected *suspected*/*stated* leaks, are excluded from training.
-* A 100-graph clinician review sheet (half from each source, with the case text, the authors' reasoning, the graph, the readout and automatic flags) is in `outputs/audit/clinician_review/silver_audit.csv` (**C**, Task 3).
+* A 100-graph clinician review sheet (half from each source, with the case text, the authors' reasoning, the graph, the readout and automatic flags) is in `outputs/audit/clinician_review/silver_audit.csv` (**C**, Task 2; packet `task2_silver` in the sign-off app, `clinician/signoff/`).
 
 ### A5 (part 1): article licences (28 Nov 2026)
 

@@ -215,7 +215,7 @@ Roughly 8–12 GPU-days of experiments, plus clinician time, separate v0.1 from 
 
 **Phase 3: the claims.** F11 staged-disclosure benchmark from PMC-CR text order (presentation → initial tests → advanced tests), scoring the differential and must-not-miss list at each stage. It supplies real new-finding sequences for Claim A, and orders no tests (outside DEFER-Dx). Then ClinEdit-Faith on model graphs, the validator, DPO and the faithfulness head, the mechanistic suite and the clinician study.
 
-**Clinician tasks (C)**
+**Clinician tasks (C)** (all in the sign-off app since 20 December, §10: F16 = packet `f16_labels`; F17 = `f17_bond`, `f17_links`, `f17_equiv`; items 3–6 = decisions S1–S6 and D1; item 7 = `task2_silver`)
 1. **F16** Label and cut-point audit on 100 temporal cases.
 2. **F17** Validate the judges: two raters, 100 Bond scores and 100 links; κ.
 3. Sign the emergency list (draft in `scripts/analysis/safety_sensitivity.py`), including harm tiers and cancers.
@@ -235,6 +235,14 @@ bash scripts/serve_teacher.sh &                                           # loca
 python scripts/analysis/differential_ceiling.py judge && python scripts/analysis/differential_ceiling.py report   # 3.1
 python scripts/analysis/bond_scale.py judge && python scripts/analysis/bond_scale.py report                       # 3.2 (†)
 python scripts/analysis/rationale_validity.py judge && python scripts/analysis/rationale_validity.py report       # 3.3 (†)
+```
+
+Section 10 (clinician sign-off app; packets use public case reports only):
+
+```bash
+python scripts/signoff/build_packets.py        # review packets (seeded) and current draft lists
+python scripts/signoff/serve.py                # http://127.0.0.1:8765
+python scripts/signoff/report.py --write       # docs/CLINICAL_SIGNOFF.md
 ```
 
 Sections 9.4–9.9 (training and evaluation runs: `bash scripts/run_link_phase2.sh [stages]`):
@@ -711,6 +719,25 @@ What this shows:
 - **Section-based re-ranking does not find the principal problem.** Neither rule helps any system. Presentation first slightly lowers the F18 graph's category top-1 (−3.0 points [−5.9, −0.4]). In these graphs, the section a finding comes from does not mark the reason for admission.
 - **On hospital notes, as on published cases, generation dominates.** The exact gold diagnosis is absent from 69–73% of the Qwen3-4B graphs: the same order as audit A6's 74% on published cases. A perfect re-ranker would add at most 9–12 points of exact top-1 for Qwen3-4B. The F9 category results show that the right disease family is often present when the exact diagnosis is not.
 - **Implication for F21.** A readout rule on top of the current graphs is not enough. The principal problem has to be drafted as an explicit problem representation (F13), and the gold diagnosis has to be generated in the first place (F8). Both need the clinician co-author's sign-off on design before any training.
+
+## 10. Progress, 20 December 2026: clinician sign-off app
+
+The clinician co-author now supervises clinically. Everything engineering cannot close alone is in one local web page, `scripts/signoff/serve.py` (see `clinician/signoff/README.md`):
+
+- **Decisions (19).**
+  - Pre-registration: δ, the selection rule, and the outcome and failure criterion (PR1–PR3).
+  - Safety lists: the emergency list, harm tiers, must-not-miss lists, the exclusion threshold, tests that cannot rule out, and the expected list length (S1–S6).
+  - v0.2 reasoning design: problem representation, principal problem, generation prompt, rule-out strength, LR scale, time course, link-validity check, calibration claim and negation display (D1–D9).
+  - Bystander facts (B1).
+  - Each decision shows its evidence and draft and keeps a signed history. Approved must-not-miss and bystander lists are written to the configs by `scripts/signoff/report.py --apply`.
+- **Blinded review packets (5 × 100 items, public case reports only).**
+  - F17 judge validation: Bond scale, link validity, and diagnosis equivalence. Each item shows exactly what the judge saw.
+  - F16 label and cut-point audit on the temporal set.
+  - Task 2 silver-graph audit.
+  - F17 samples are stratified by the judge's answer, and results are re-weighted to the full judged population.
+  - Agreement with the judge, or with a second rater, is shown only after a packet is finished.
+- **Readiness audit (25 items)** across claims, evidence validity, rigour and governance. Each item has an owner, a status, its evidence, the next step and what it waits on; the clinician can annotate any item.
+- **Housekeeping.** The task numbering is now the same in `clinician/README.md` and `CLINICAL_ALIGNMENT_AUDIT.md` (Task 2 = silver audit, Task 3 = edit verification). Two unused-code lint findings were removed. 19 new tests cover the κ statistics (checked against scikit-learn), storage validation, blinding, the server's host and cross-site guards, and the apply step.
 
 ## References (verified in PubMed, 30 Nov 2026)
 

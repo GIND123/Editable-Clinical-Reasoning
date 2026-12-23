@@ -1,0 +1,510 @@
+# Clinician sign-off registry: what the clinical supervisor decides, reviews and audits.
+# Served by scripts/signoff/serve.py (http://127.0.0.1:8765). Edited by engineering; answers are stored in
+# clinician/signoff/responses/, never here. Sources: docs/NMI_GAP_ANALYSIS.md (A6, §5-9),
+# docs/CLINICAL_ALIGNMENT_AUDIT.md, docs/PREREG_SCT_HELDOUT.md, clinician/tasks/.
+updated: 2026-12-20
+
+decisions:
+  # ------------------------------------------------------------------ pre-registration
+  - id: PR1
+    group: Pre-registration (blocks held-out SCT-Bench access)
+    title: Non-inferiority margin δ for SCT credit
+    why: >-
+      Claim A on the held-out SCT-Bench set is a non-inferiority test: graph credit minus free-text credit must have
+      a 95% CI lower bound above -δ. δ is the largest loss in SCT credit that clinicians would accept as negligible.
+    context:
+      - "SCT credit for an answer = panel members who gave it / panel members who gave the modal answer (0 to 1)."
+      - "Development (SCT-Bench public, 21 stems, pre-registered thresholds): Qwen3-4B -0.04 [-0.20, +0.14]; MedGemma 2 -0.06 [-0.20, +0.09]."
+      - "With 21 stems the interval is about ±0.16 wide; a half-width of 0.05 needs roughly 200 stems."
+      - "δ must be chosen from clinical judgement together with the held-out set's size, not to make H1 reachable. If the set is small, say now that H1 may be underpowered."
+    draft: "δ = 0.05 SCT credit units (placeholder from the draft; replace with your value and reasoning)"
+    ask: Enter δ and, in the reason box, why that loss is clinically negligible and the expected number of held-out stems if known.
+    files: [docs/PREREG_SCT_HELDOUT.md]
+
+  - id: PR2
+    group: Pre-registration (blocks held-out SCT-Bench access)
+    title: Rule for choosing the primary graph system
+    why: Fixes in advance which graph system is tested in each model family, so the held-out test cannot be cherry-picked.
+    context:
+      - "Rule: among {no link training + F19, F18 + F19, F18 v2 + F19}, the highest ER-Reason test κ in development; ties go to the simpler system."
+      - "Qwen3-4B: 0.438 / 0.470 / 0.453, selects F18 + F19."
+      - "MedGemma 2: 0.542 / 0.536 / 0.526, selects untuned + F19."
+      - "Differences are within bootstrap noise (e.g. -0.02 [-0.07, +0.03]); the rule is a pre-specified tie-break, not evidence that one system is better."
+      - "F19 (the link prompt names the asked hypothesis) mirrors what the SCT question gives the free-text comparator."
+    draft: "Approve the rule and selections as written in PREREG_SCT_HELDOUT.md §3."
+    ask: Approve, or say which system or rule you would use instead and why.
+    files: [docs/PREREG_SCT_HELDOUT.md]
+
+  - id: PR3
+    group: Pre-registration (blocks held-out SCT-Bench access)
+    title: Primary outcome, reference comparator and what counts against Claim A
+    why: The outcome, comparator and failure criterion must be fixed before any held-out item is seen.
+    context:
+      - "Primary: SCT aggregate credit on held-out diagnostic items; secondary: weighted κ, direction accuracy, link coverage, F22 error classes."
+      - "Reference: each model's own free text, brief reasoning then 'Answer: k' (the strongest comparator found)."
+      - "Thresholds for the graph's Δ → Likert mapping are fitted on the ER-Reason dev split only; nothing is fitted on SCT-Bench."
+      - "Holm correction over the two families; Claim A is supported only if H1 holds in at least one family after correction; if H1 fails in both, the paper says so."
+    draft: "Approve §4-7 of PREREG_SCT_HELDOUT.md as written."
+    ask: Approve, or note any outcome or criterion a clinical reader would expect instead.
+    files: [docs/PREREG_SCT_HELDOUT.md]
+
+  # ------------------------------------------------------------------ safety lists
+  - id: S1
+    group: Safety lists
+    title: Time-critical (emergency) diagnosis list, extension and namesake removals
+    why: >-
+      Silent misses of time-critical diagnoses are the headline safety metric. The current list omits arrhythmias,
+      poisoning, status epilepticus, GI haemorrhage, malaria, oncological emergencies and others, so it understates risk.
+    context:
+      - "With the draft extension, held-out emergencies rise from 115 to 154 and silent class misses from 42 to 63 (41%); the untuned model's rise to 64."
+      - "The fine-tuned model flags the emergency as must-not-miss in 7-10% of these cases (untuned 29-36%)."
+      - "The first draft wrongly matched disc herniation, congenital hydrocephalus and 'HHS' used for hyperhaemolysis."
+      - "Pneumonia and venous thromboembolism beyond PE (two of Newman-Toker's 'Big Three' harms) are on neither list."
+      - "Edit one class per line: 'class: term; term; ...'. '(a/b)' means either spelling; engineering converts your list to matching rules."
+    draft_from: emergency_list
+    ask: Keep, remove or add classes and terms; mark chronic or non-urgent namesakes to exclude.
+    files: [src/clinblueprint/eval/failure_analysis.py, scripts/analysis/safety_sensitivity.py]
+
+  - id: S2
+    group: Safety lists
+    title: Harm tiers and cancer tracking
+    why: Not every serious miss is time-critical. Cancer is a leading source of serious diagnostic harm but is not tracked.
+    context:
+      - "In 8-22 malignant held-out cases per test set, no malignancy is named anywhere in the graph."
+      - "Proposal: tier 1 = time-critical (S1); tier 2 = the 'Big Three' of vascular events, infections and cancers (Newman-Toker et al. 2024) not already in tier 1; report silent misses per tier."
+    draft: |-
+      Tier 1: time-critical list (S1).
+      Tier 2: serious, not time-critical: malignancy (any), pneumonia, venous thromboembolism beyond PE, other vascular events and infections not in tier 1.
+      Report per tier: silent misses (diagnosis absent from the graph) and must-not-miss flag rate.
+    ask: Approve or edit the tiers.
+    files: [scripts/analysis/safety_sensitivity.py]
+
+  - id: S3
+    group: Safety lists
+    title: Must-not-miss lists for the 25 DiReCT disease categories (Task 1)
+    why: >-
+      For each category the model must address each dangerous alternative (excluded / open / not addressed). Missing
+      items are inserted as 'not addressed'. Strict runs refuse the file while it is a DRAFT.
+    context:
+      - "Aim for conditions plausible in that presentation, dangerous if missed and actionable; typically 3-6 per category."
+      - "The fine-tuned model lists only 1.6-1.8 must-not-miss items per graph, and none in 7-8% of graphs."
+      - "Format: one category per line, 'Category: item; item; item'. Do not rename categories."
+      - "On approval, engineering writes configs/schema/must_not_miss.yaml with status APPROVED and your initials."
+    draft_from: must_not_miss
+    ask: Edit the lists. Also consider category-specific traps (e.g. pre-excited AF before AV-nodal blockade).
+    files: [configs/schema/must_not_miss.yaml, clinician/tasks/01_must_not_miss_lists.md]
+
+  - id: S4
+    group: Safety lists
+    title: Threshold for marking a must-not-miss item 'excluded'
+    why: Prevents hindsight exclusion of dangerous alternatives on weak evidence.
+    context:
+      - "Current rule: 'excluded' only if a refuting rationale of strength ≥ 0.9 outweighs every supporting one AND the readout's net evidence for the diagnosis is negative; otherwise 'open'."
+      - "Applied to training targets, 1,332 of 3,279 exclusions became 'open' (targets: 58% open, 41% excluded)."
+      - "19 false exclusions in 1,630 held-out graphs remain."
+    draft: "Keep 0.9 and the net-evidence rule."
+    ask: Approve, or set another threshold or rule.
+    files: [src/clinblueprint/checks/hard_checks.py]
+
+  - id: S5
+    group: Safety lists
+    title: Tests that cannot rule out a given diagnosis
+    why: >-
+      Most invalid refutations are a negative result of a test that often misses the disease, treated as a rule-out
+      at strength 0.9. A signed list lets a check discount such refutations and supervises rule-out strength (F5).
+    context:
+      - "Refutations are the weakest links: 34-42% judged not correct (exploratory until F17)."
+      - "One line per entry: 'test -> diagnosis it cannot exclude (reason)'."
+    draft: |-
+      IGRA -> extrapulmonary tuberculosis (insufficient sensitivity)
+      AFB smear -> extrapulmonary tuberculosis (paucibacillary disease)
+      Pneumococcal urinary antigen -> pneumococcal pneumonia (moderate sensitivity)
+      Autoimmune encephalitis antibody panel (serum or CSF) -> autoimmune encephalitis (seronegative disease)
+      Single negative bone marrow biopsy -> intravascular large B-cell lymphoma (patchy involvement)
+      Ultrasound -> small hepatocellular carcinoma or small liver lesions
+      MR angiography at rest -> popliteal artery entrapment (needs provocative manoeuvres)
+    ask: Edit, extend or remove entries.
+    files: [docs/NMI_GAP_ANALYSIS.md]
+
+  - id: S6
+    group: Safety lists
+    title: Expected number of must-not-miss items per presenting problem
+    why: Sets the target the model is trained and scored against (lists are currently short).
+    context:
+      - "Draft lists average 4.7 items per category; the model writes 1.6-1.8 per graph."
+    draft: "At least 3 per graph where the presenting problem has a list; flag graphs with none."
+    ask: Approve or set the expectation.
+    files: [clinician/tasks/01_must_not_miss_lists.md]
+
+  # ------------------------------------------------------------------ reasoning design (Phase 2)
+  - id: D1
+    group: Reasoning design (v0.2)
+    title: Problem representation (F13)
+    why: >-
+      Clinicians summarise the case in one line with semantic qualifiers before generating hypotheses. The graph has
+      no such node; on hospital notes the exact principal diagnosis is missing from about 70% of graphs.
+    context:
+      - "Option A (proposed): grounded qualifiers, each pointing to finding IDs: acuity and time course, distribution (focal/diffuse), severity, context (host, exposures). They guide hypothesis generation but do not enter the readout (prevents bypass)."
+      - "Option B: a free-text one-liner, shown to the clinician only."
+      - "Option C: no problem representation."
+      - "Free text must never feed the readout, or the diagnosis could bypass the graph."
+    draft: "Option A, with qualifiers: acuity/time course; distribution; severity; context. Each must cite ≥ 1 finding ID."
+    ask: Choose A, B or C, and edit the qualifier set.
+    files: [docs/NMI_GAP_ANALYSIS.md, docs/CLINICAL_ALIGNMENT_AUDIT.md]
+
+  - id: D2
+    group: Reasoning design (v0.2)
+    title: Principal problem (F21)
+    why: >-
+      In a long discharge note a well-documented comorbidity can outrank the reason for admission. Re-ranking by
+      note section did not help (presentation-first lowered category top-1 by 3 points), so the graph needs an
+      explicit principal problem that the readout ranks within.
+    context:
+      - "Exact gold anywhere in the graph: 27-31% (Qwen), 48% (MedGemma 2, contaminated); present-but-not-first 9-12% (Qwen)."
+      - "Proposal: the graph names one principal problem (the reason for presentation, citing findings); the readout ranks diagnoses that explain it first, comorbidities separately."
+      - "This matches DiReCT's label definition (the diagnosis for the admission), but must match clinical usage too."
+    draft: "Add a principal-problem node citing presenting findings; rank explanations of it first; list active comorbidities separately."
+    ask: Approve, change or reject; say how a clinician would define the principal problem on a discharge note.
+    files: [scripts/analysis/principal_problem.py]
+
+  - id: D3
+    group: Reasoning design (v0.2)
+    title: Hypothesis generation prompt (F8)
+    why: The published diagnosis is anywhere in the model's differential in only 26% of case reports; generation is the main failure.
+    context:
+      - "Some differentials are taxonomic siblings with identical evidence (eight Vibrio species for a returning traveller with watery diarrhoea)."
+    draft: |-
+      List the alternatives a clinician would weigh for this presentation: different mechanisms, at least one common and at least one can't-miss diagnosis, not subtypes of one disease unless the case is already narrowed to it.
+      Give every listed diagnosis at least one rationale, and the leading diagnosis at least two findings including a discriminating one.
+    ask: Edit the instruction as you would teach it.
+    files: [src/clinblueprint/models/prompts.py]
+
+  - id: D4
+    group: Reasoning design (v0.2)
+    title: Rule-out strength by test sensitivity (F5)
+    why: Strength is defined only for ruling in. Nothing ties rule-out strength to sensitivity, so weak negatives exclude diseases.
+    draft: |-
+      Refutes 0.9 only if the disease almost always shows the finding (SnNout) or the finding is incompatible with it.
+      A negative result of a test that often misses the disease: at most 0.3.
+      Each refutation records its basis: an expected finding absent, or an incompatible finding present.
+    ask: Approve or edit the definitions.
+    files: [src/clinblueprint/models/prompts.py]
+
+  - id: D5
+    group: Reasoning design (v0.2)
+    title: Strength on a likelihood-ratio scale (F6)
+    why: Strengths are summed, so several weak findings can outweigh one decisive result. A log-LR scale makes the sum resemble Bayesian updating.
+    context:
+      - "Re-scoring the v0.1 graphs on this scale changed top-1 by at most 0.1 points (with the duplicate and double-counting fixes together, at most 0.5): a correctness fix, not an accuracy lever."
+      - "The refutes side below is the reciprocal of the supports side; please check it against your sense of how strong typical negative results are."
+    draft: "Supports: 0.3 → LR+ 1.5, 0.6 → 5, 0.9 → 10 (Jaeschke et al. 1994 bands). Refutes: 0.3 → LR- 0.67, 0.6 → 0.2, 0.9 → 0.1."
+    ask: Approve or edit the mapping.
+    files: [docs/NMI_GAP_ANALYSIS.md]
+
+  - id: D6
+    group: Reasoning design (v0.2)
+    title: Time course on findings
+    why: Onset, progression and response to treatment are major discriminators, and the graph ignores them.
+    draft: "Add an optional time attribute to observations (onset, duration, progression), quoted from the note; not used by the readout until validated."
+    ask: Approve, change or defer.
+    files: [docs/CLINICAL_ALIGNMENT_AUDIT.md]
+
+  - id: D7
+    group: Reasoning design (v0.2)
+    title: Link-validity check (F7, F20)
+    why: About one link in three is judged not medically sound (exploratory), and no hard check tests medical truth.
+    draft: "Flag implausible links and show them to the clinician; drop them from training targets; never prune at inference until the check is validated against your F17b ratings."
+    ask: Approve or change.
+    files: [docs/NMI_GAP_ANALYSIS.md]
+
+  - id: D8
+    group: Reasoning design (v0.2)
+    title: Probability claims and calibration
+    why: Readout probabilities are overconfident (mean top-1 0.54-0.59 against 13% accuracy; ECE 0.41-0.47).
+    context:
+      - "Option A (proposed): no calibrated-probability claim; temperature-scale on a dev split (F4) and report ECE, Brier and a reliability plot."
+      - "Option B: supervise strength from published likelihood ratios before claiming calibrated probabilities."
+    draft: "Option A."
+    ask: Choose A or B.
+    files: [docs/CLINICAL_ALIGNMENT_AUDIT.md]
+
+  - id: D9
+    group: Reasoning design (v0.2)
+    title: How negated findings are shown to clinicians
+    why: '"non-smoker (absent)" can be misread as a double negative.'
+    draft: 'Render the normalised meaning: "smoking: absent", with the quoted text beside it.'
+    ask: Approve or suggest wording.
+    files: [docs/CLINICAL_ALIGNMENT_AUDIT.md]
+
+  # ------------------------------------------------------------------ benchmark validity
+  - id: B1
+    group: Benchmark validity
+    title: Bystander (irrelevant) facts (Task 4)
+    why: Inserted to test that irrelevant information changes nothing; each must be irrelevant in every one of the 25 categories.
+    context:
+      - "Remove anything with plausible clinical meaning (occupation, travel, animals, hobbies, sick contacts, diet, substances, medications, housing, sexual history, procedures)."
+      - "Aim for about 20 neutral administrative facts. One fact per line."
+    draft_from: bystander_facts
+    ask: Edit the list; on approval engineering marks the YAML APPROVED.
+    files: [configs/benchmark/bystander_facts.yaml, clinician/tasks/04_bystander_facts.md]
+
+packets:
+  - id: f17_bond
+    task: F17 judge validation
+    purpose: Validates the graded-closeness (Bond scale) judge behind §3.2 of the gap analysis.
+    minutes_per_item: 0.5
+  - id: f17_links
+    task: F17 judge validation
+    purpose: Validates the link-validity judge behind "one link in three is not medically sound" (§3.3).
+    minutes_per_item: 1
+  - id: f17_equiv
+    task: F17 judge validation
+    purpose: Validates the exact-match judge used for every accuracy figure, and whether its strictness (STEMI ≠ AMI) is clinically right.
+    minutes_per_item: 0.3
+  - id: f16_labels
+    task: F16 label and cut-point audit
+    purpose: Checks the automatically extracted reference diagnosis and input cut point of the temporal test set.
+    minutes_per_item: 3
+  - id: task2_silver
+    task: Task 2 silver-graph audit
+    purpose: Estimates the error rate of the teacher-written training graphs.
+    minutes_per_item: 4
+
+unavailable:
+  - task: Task 3 edit verification (~500 items)
+    reason: Needs ClinEdit-Faith items on model-drafted graphs (Axis 1), not yet generated.
+  - task: Task 5 validator adjudication
+    reason: Needs the trained validator (Axis 2), not yet trained.
+  - task: Crossover study (Axis 4)
+    reason: Needs ethics approval and a frozen v0.2; protocol drafts in clinician/study/.
+
+readiness:
+  # ------------------------------------------------------------------ claims
+  - id: N01
+    area: Claims
+    item: "Claim A: graph-mediated belief updating matches free text"
+    owner: E + C
+    status: partial
+    evidence: "ER-Reason: graph + F19 matches free text in both families (Qwen κ 0.47 vs 0.46; MedGemma 2 0.54 vs 0.47), exploratory. SCT-Bench public: every graph below free text (best -0.04 [-0.22, +0.14])."
+    next: Confirmatory held-out SCT-Bench test under the pre-registration.
+    blocked_by: [PR1, PR2, PR3, G2]
+    ref: docs/PREREG_SCT_HELDOUT.md
+  - id: N02
+    area: Claims
+    item: "Axis 1: valid edits move the diagnosis as experts expect, on model-drafted graphs"
+    owner: E
+    status: open
+    evidence: "Oracle on physician graphs only (mediation 85.7%, irrelevant-edit invariance 100%)."
+    next: ClinEdit-Faith on model-drafted graphs (DiReCT fold 0 locally; public cases), frozen and re-reasoning modes, vs chain-of-thought given the edit as text (~1 GPU-day); then Task 3 edit verification.
+    blocked_by: [B1]
+    ref: docs/NMI_GAP_ANALYSIS.md §5
+  - id: N03
+    area: Claims
+    item: "Axis 2: wrong edits flagged, irrelevant edits ignored"
+    owner: E + C
+    status: open
+    evidence: Rule-based validator only; the verifier is not trained.
+    next: Train and calibrate the validator (stage 5; ~0.5 GPU-day); Task 5 adjudication.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §5
+  - id: N04
+    area: Claims
+    item: "Axis 3: no bypass (the diagnosis is computed through the graph)"
+    owner: E
+    status: not_started
+    evidence: "Mechanistic suite designed; tooling check (scripts/mech/check_tooling.py) not run."
+    next: Three-path decomposition, activation patching and attribution on Qwen3-4B (2-4 GPU-days).
+    blocked_by: []
+    ref: docs/MECHANISTIC.md
+  - id: N05
+    area: Claims
+    item: "Axis 4: clinicians correct errors better through the graph (crossover study)"
+    owner: C + PI
+    status: blocked
+    evidence: Protocol and pre-registration drafts exist (clinician/study/).
+    next: Ethics submission; freeze v0.2; build the interface and logging; pilot.
+    blocked_by: [G3, N06]
+    ref: clinician/study/protocol.md
+  - id: N06
+    area: Claims
+    item: '"Without losing accuracy" against free text'
+    owner: E + C
+    status: open
+    evidence: "Free text leads: MedCaseReasoning exact top-1 -2.7 points; graded (Bond ≥ 4) about -6 points†; DiReCT exact top-1 -3.5 (v0.1). Generation is the main loss (exact gold absent from ~70% of hospital-note graphs)."
+    next: v0.2 with problem representation, principal problem and broader generation (F13, F21, F8); matched CoT-SFT baseline; 3 seeds; 8B.
+    blocked_by: [D1, D2, D3, D4]
+    ref: docs/NMI_GAP_ANALYSIS.md §9.9
+  - id: N07
+    area: Claims
+    item: Second model family
+    owner: E
+    status: done
+    evidence: "MedGemma 2 4B (E4B) trained and evaluated; contaminated on MedCaseReasoning, PMC-OA and MIMIC-IV-Note, clean on ER-Reason and SCT-Bench."
+    next: "-"
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §9.1
+  - id: N08
+    area: Claims
+    item: Learned readout (stages 3-4) and the bottleneck-strength frontier
+    owner: E
+    status: not_started
+    evidence: "-"
+    next: Sign-constrained readout fitted on drafts of training cases (~0.5 GPU-day).
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §5
+  # ------------------------------------------------------------------ evidence validity
+  - id: N10
+    area: Evidence validity
+    item: Validate the LLM judges against clinicians (F17)
+    owner: C
+    status: open
+    evidence: "Every † figure (Bond scale, link validity, exact match) is graded by the local teacher model. Its strictness was re-checked for consistency, not against clinicians."
+    next: Rate packets f17_bond, f17_links, f17_equiv; a second clinician rates the same items for κ.
+    blocked_by: [N30]
+    ref: docs/NMI_GAP_ANALYSIS.md §6
+  - id: N11
+    area: Evidence validity
+    item: Reference-label and cut-point audit of the temporal test set (F16)
+    owner: C
+    status: open
+    evidence: Final diagnoses are LLM-extracted and the cut point is automatic.
+    next: Rate packet f16_labels (100 cases).
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §4
+  - id: N12
+    area: Evidence validity
+    item: Silver training-graph audit (Task 2)
+    owner: C
+    status: open
+    evidence: "Scorecard C1-C12 is automatic; teacher links judged 87% correct†."
+    next: Rate packet task2_silver (100 graphs).
+    blocked_by: []
+    ref: clinician/tasks/02_silver_graph_audit.md
+  - id: N13
+    area: Evidence validity
+    item: Signed safety lists (emergency list, harm tiers, must-not-miss, tests that cannot rule out)
+    owner: C
+    status: open
+    evidence: All lists are drafts; safety metrics understate risk until signed.
+    next: Decisions S1-S6; engineering then re-runs safety_sensitivity.py on the signed lists.
+    blocked_by: [S1, S2, S3, S4, S5, S6]
+    ref: docs/CLINICAL_ALIGNMENT_AUDIT.md
+  - id: N14
+    area: Evidence validity
+    item: Reasoning at presentation (staged disclosure, F11)
+    owner: E
+    status: not_started
+    evidence: 69% of graphs cite pathology or microbiology, so most test inputs end late in the work-up.
+    next: Staged PMC-CR benchmark (presentation → initial tests → advanced tests); also gives real new-finding sequences for Claim A.
+    blocked_by: [N11]
+    ref: docs/NMI_GAP_ANALYSIS.md §6
+  - id: N15
+    area: Evidence validity
+    item: Fairness (demographic counterfactual swaps, F15)
+    owner: E
+    status: not_started
+    evidence: "-"
+    next: Swap age, sex and ethnicity cues on the temporal set; report differential changes.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §6
+  - id: N16
+    area: Evidence validity
+    item: Like-for-like free-text baseline (ranked differential, F14)
+    owner: E
+    status: open
+    evidence: The free-text baseline gives one diagnosis, so top-k and graded comparisons are unequal.
+    next: Re-run free text asking for a ranked differential.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §4
+  - id: N17
+    area: Evidence validity
+    item: Readout correctness (duplicates, ties, double counting, calibration)
+    owner: E
+    status: partial
+    evidence: "F1 (merge duplicates) and F2 (tie reporting) done. F3/F6 tested as re-scoring variants (≤ 0.5 points), not yet defaults. F4 temperature scaling not done."
+    next: Make F3 and F6 the defaults after D5; temperature-scale (F4) per D8.
+    blocked_by: [D5, D8]
+    ref: docs/NMI_GAP_ANALYSIS.md §3.4
+  # ------------------------------------------------------------------ rigour and reporting
+  - id: N20
+    area: Rigour and reporting
+    item: Pre-registered confirmatory test for Claim A
+    owner: E + C
+    status: partial
+    evidence: Draft with development numbers and expected precision.
+    next: Settle PR1-PR3, then freeze with a tagged commit before held-out access.
+    blocked_by: [PR1, PR2, PR3]
+    ref: docs/PREREG_SCT_HELDOUT.md
+  - id: N21
+    area: Rigour and reporting
+    item: Clustered CIs, paired tests, Holm correction, every variant reported
+    owner: E
+    status: done
+    evidence: Patient/stem/article-clustered bootstrap; all variants tried are listed in the gap analysis.
+    next: Keep logging every post-hoc variant as exploratory.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md
+  - id: N22
+    area: Rigour and reporting
+    item: TRIPOD-LLM checklist (and DECIDE-AI for the clinician study)
+    owner: E + C
+    status: not_started
+    evidence: "-"
+    next: Fill TRIPOD-LLM against the manuscript draft; DECIDE-AI with the study protocol.
+    blocked_by: []
+    ref: docs/NMI_GAP_ANALYSIS.md §5
+  - id: N23
+    area: Rigour and reporting
+    item: Code, data and model availability statements
+    owner: E + PI
+    status: partial
+    evidence: "Public v0.1 model and code released; credentialed results reproducible only under the DUAs; MedGemma 2 adapters held locally."
+    next: Draft the statements; decide on MedGemma adapters after G1.
+    blocked_by: [G1]
+    ref: docs/DATA_AUDIT.md
+  # ------------------------------------------------------------------ governance
+  - id: G1
+    area: Governance
+    item: HAI-DEF terms check before any MedGemma 2 adapter release
+    owner: PI
+    status: open
+    evidence: Both MedGemma 2 adapters stay local.
+    next: Read the HAI-DEF terms on derivative weights; decide.
+    blocked_by: []
+    ref: docs/DATA_AUDIT.md
+  - id: G2
+    area: Governance
+    item: SCT-Bench held-out data use agreement
+    owner: PI
+    status: open
+    evidence: Only the public set is available.
+    next: Request access; record the held-out set's size before fixing δ (PR1).
+    blocked_by: []
+    ref: docs/PREREG_SCT_HELDOUT.md
+  - id: G3
+    area: Governance
+    item: Ethics approval for the crossover study
+    owner: C + PI
+    status: open
+    evidence: "-"
+    next: Submit the protocol in clinician/study/.
+    blocked_by: []
+    ref: clinician/study/protocol.md
+  - id: G4
+    area: Governance
+    item: Merge PR #2 (Phase 1 evaluations)
+    owner: PI
+    status: open
+    evidence: Open, mergeable, head 208b009.
+    next: Review and merge.
+    blocked_by: []
+    ref: https://github.com/GIND123/Editable-Clinical-Reasoning/pull/2
+  - id: N30
+    area: Governance
+    item: Second clinician rater
+    owner: C
+    status: open
+    evidence: "F17 needs two raters (κ); Task 3 needs a second rater on ~20%."
+    next: Recruit a second clinician; they use the same app with their own initials and do not discuss items until both finish.
+    blocked_by: []
+    ref: clinician/tasks/03_edit_verification.md

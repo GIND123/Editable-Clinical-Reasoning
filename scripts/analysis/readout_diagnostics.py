@@ -75,7 +75,6 @@ def label_scores(G: ReasoningGraph, ro: HardReadout, dedup: bool, obs_once: bool
             sign = 1.0 if r.relation == Relation.SUPPORTS else -1.0
             if obs_once:
                 obs = [p for p in r.premises if p in G.observations] or [r.id]
-                key = (sign, tuple(sorted(obs)))
                 # a rationale's contribution is attributed to its premise set; the same premise set
                 # (or a single shared finding) targeting the same diagnosis counts once, at its max
                 for o in obs:
