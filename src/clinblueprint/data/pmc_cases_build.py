@@ -236,6 +236,10 @@ def build_record(art: Dict[str, Any], ex: Dict[str, Any], split: str, cfg: Dict[
     if not dx or len(dx) > 160:
         return None, "no_final_dx"
     case = art["case_text"]
+    from clinblueprint.data.species import non_human_reason
+
+    if non_human_reason(art, case):  # Europe PMC "Case Reports" includes veterinary reports
+        return None, "non_human"
     spans = split_sentences(case)
     k = ex.get("diagnosis_sentence")
     if not isinstance(k, int) or k < 2 or k > len(spans):

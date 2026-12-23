@@ -41,3 +41,5 @@ paired_references: [base_cot, base_ddx, base_graph]
 mnm_exclusion_min_strength: 0.9
 leak_verdicts:
   - data/interim/leak/medcasereasoning_test.leak.jsonl
+non_human_cases: configs/data/non_human_cases.json   # human-only sensitivity (MedCaseReasoning as released)
+report_name: public_eval_seeded

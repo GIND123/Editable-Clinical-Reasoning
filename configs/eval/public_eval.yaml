@@ -33,3 +33,4 @@ paired_reference: base_graph
 mnm_exclusion_min_strength: 0.9
 leak_verdicts:                   # LLM leak judge verdicts: excluded from the "leak-free" subset
   - data/interim/leak/medcasereasoning_test.leak.jsonl
+non_human_cases: configs/data/non_human_cases.json   # human-only sensitivity (MedCaseReasoning as released)

@@ -309,6 +309,9 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
     cache = {(r["a"], r["b"]): r["same"] for r in iter_jsonl(cache_path)} if cache_path.exists() else {}
     report: Dict[str, Any] = {"systems": {}, "paired": {}}
     md = ["# Public-model evaluation", ""]
+    non_human: set = set()  # veterinary case reports (scripts/data/filter_non_human.py): human-only sensitivity
+    if cfg.get("non_human_cases") and Path(cfg["non_human_cases"]).exists():
+        non_human = {c["case_id"] for c in json.loads(Path(cfg["non_human_cases"]).read_text())["cases"]}
     per_case: Dict[Tuple[str, str], Dict[str, Dict[str, float]]] = {}
     for (sysname, tname), rows in scored.items():
         for r in rows:
@@ -330,6 +333,11 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
             "leak_free": {"n": len(clean), "top1": _ci([r["top1"] for r in clean], [r["case_id"] for r in clean]),
                           "top3": _ci([r["top3"] for r in clean], [r["case_id"] for r in clean])},
         }
+        human = [r for r in rows if r["case_id"] not in non_human]
+        if non_human and len(human) < len(rows):
+            hid = [r["case_id"] for r in human]
+            res["human_only"] = {"n": len(human), "top1": _ci([r["top1"] for r in human], hid),
+                                 "top3": _ci([r["top3"] for r in human], hid)}
         inds = [r["indicators"] for r in rows if r.get("indicators")]
         if inds:
             res["clinical"] = aggregate(inds)
@@ -347,7 +355,9 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
                f"n = {res['n']}, parse rate {res['parse_rate']:.3f}, top-1 {res['top1']['mean']:.3f} "
                f"[{res['top1']['lo']:.3f}, {res['top1']['hi']:.3f}], top-3 {res['top3']['mean']:.3f} "
                f"[{res['top3']['lo']:.3f}, {res['top3']['hi']:.3f}]; leak-free (n = {res['leak_free']['n']}) top-1 "
-               f"{res['leak_free']['top1']['mean']:.3f}", ""]
+               f"{res['leak_free']['top1']['mean']:.3f}"
+               + (f"; human only (n = {res['human_only']['n']}) top-1 {res['human_only']['top1']['mean']:.3f}"
+                  if "human_only" in res else ""), ""]
         if inds:
             md += [to_markdown(f"Clinical alignment: {sysname} / {tname}", res["clinical"]), ""]
     refs = cfg.get("paired_references") or ([cfg["paired_reference"]] if cfg.get("paired_reference") else [])
@@ -362,8 +372,15 @@ def phase_report(cfg: Dict[str, Any]) -> Dict[str, Any]:
                                                        [base[c][metric] for c in common], common, n_boot=1000)
                 report["paired"].setdefault(f"{sysname}-vs-{ref}", {}).setdefault(tname, {})[metric] = {
                     "diff": round(est, 4), "lo": round(lo, 4), "hi": round(hi, 4), "n": len(common)}
-    write_json(out / "public_eval.report.json", report)
-    (out / "public_eval.report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+                hc = [c for c in common if c not in non_human]
+                if non_human and len(hc) < len(common):
+                    est, lo, hi = paired_cluster_bootstrap([cases[c][metric] for c in hc],
+                                                           [base[c][metric] for c in hc], hc, n_boot=1000)
+                    report["paired"][f"{sysname}-vs-{ref}"][tname][f"{metric}_human_only"] = {
+                        "diff": round(est, 4), "lo": round(lo, 4), "hi": round(hi, 4), "n": len(hc)}
+    name = cfg.get("report_name", "public_eval")  # configs sharing an output_dir keep separate reports
+    write_json(out / f"{name}.report.json", report)
+    (out / f"{name}.report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
     print(json.dumps(report["paired"], indent=1))
     return report

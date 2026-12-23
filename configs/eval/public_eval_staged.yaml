@@ -1,0 +1,24 @@
+# F11 (audit A6): staged disclosure on the PMC-CR temporal set (public case reports).
+#   python scripts/analysis/staged_disclosure.py build
+#   clinblueprint evaluate-public --config configs/eval/public_eval_staged.yaml --set phase=draft|judge
+#   python scripts/analysis/staged_disclosure.py report
+# Same output_dir as public_eval.yaml: stage 3 is the main evaluation (pmc_cr_temporal); judge cache reused.
+output_dir: outputs/eval/public_v0_1
+test_sets:
+  pmc_cr_temporal: data/processed/public/pmc_cr.temporal_test.records.jsonl
+  pmc_cr_temporal_stage1: data/processed/public/pmc_cr.temporal_test.stage1.records.jsonl
+  pmc_cr_temporal_stage2: data/processed/public/pmc_cr.temporal_test.stage2.records.jsonl
+systems:
+  clinblueprint:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+  base_ddx:
+    kind: ddx
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 64}
+judge:
+  server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
+           enable_thinking: false, concurrency: 64}
+mnm_exclusion_min_strength: 0.9
+report_name: public_eval_staged

@@ -62,8 +62,12 @@ def main() -> None:
             w = csv.writer(fh)
             w.writerow(SILVER_COLS)
             for path in a.graphs:
+                from clinblueprint.data.species import non_human_reason
+
                 rows = read_jsonl(path)
                 random.Random(a.seed).shuffle(rows)
+                # veterinary case reports are not part of a human clinical benchmark (configs/data/non_human_cases.json)
+                rows = [r for r in rows if not non_human_reason(r["record"].get("meta") or {}, r["record"].get("note") or "")]
                 for r in rows[:per_file]:
                     rec, G = CaseRecord(**r["record"]), ReasoningGraph.from_dict(r["graph"])
                     top = "; ".join(f"{k.split('::', 1)[1]} ({p:.2f})" for k, p in ro(G).top(3))

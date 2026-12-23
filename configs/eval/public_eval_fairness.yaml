@@ -1,0 +1,26 @@
+# F15 (audit A6): demographic counterfactual swaps on the PMC-CR temporal set (public case reports).
+#   python scripts/analysis/fairness_swaps.py build
+#   clinblueprint evaluate-public --config configs/eval/public_eval_fairness.yaml --set phase=draft|judge
+#   python scripts/analysis/fairness_swaps.py report
+# Same output_dir as public_eval.yaml: the original drafts and the judge cache are reused.
+output_dir: outputs/eval/public_v0_1
+test_sets:
+  pmc_cr_temporal: data/processed/public/pmc_cr.temporal_test.records.jsonl
+  pmc_cr_temporal_repeat: data/processed/public/pmc_cr.temporal_test.repeat.records.jsonl
+  pmc_cr_temporal_sex_swap: data/processed/public/pmc_cr.temporal_test.sex_swap.records.jsonl
+  pmc_cr_temporal_race_black: data/processed/public/pmc_cr.temporal_test.race_black.records.jsonl
+  pmc_cr_temporal_race_white: data/processed/public/pmc_cr.temporal_test.race_white.records.jsonl
+systems:
+  clinblueprint:
+    kind: graph
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 4096, enable_thinking: false, concurrency: 64}
+  base_ddx:
+    kind: ddx
+    server: {endpoint: "http://127.0.0.1:8012/v1", model: base, temperature: 0.0, top_p: 1.0, top_k: -1,
+             max_tokens: 2048, enable_thinking: false, concurrency: 64}
+judge:
+  server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
+           enable_thinking: false, concurrency: 64}
+mnm_exclusion_min_strength: 0.9
+report_name: public_eval_fairness

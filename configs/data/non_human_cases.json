@@ -1,0 +1,1739 @@
+{
+ "note": "Veterinary case reports found by clinblueprint.data.species.non_human_reason. PMC-CR: removed from the processed benchmark. MedCaseReasoning: kept as released; excluded in human-only sensitivity analyses.",
+ "counts": {
+  "medcasereasoning.test": 12,
+  "medcasereasoning.train": 91,
+  "pmc_cr.temporal_test": 34,
+  "pmc_cr.train": 55
+ },
+ "cases": [
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC10302296",
+   "pmcid": "PMC10302296",
+   "journal": "Veterinary Sciences",
+   "title": "Thoracic Tumor Associated with a Unilateral Empyema in a Beef Cow: A Case Report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC11273566",
+   "pmcid": "PMC11273566",
+   "journal": "JFMS Open Reports",
+   "title": "Ionised hypercalcaemia in a cat with extrahepatic biliary tract obstruction secondary to a bile duct vegetal foreign body",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC11624566",
+   "pmcid": "PMC11624566",
+   "journal": "JFMS Open Reports",
+   "title": "Adenocarcinoma originating from presumed liver ectopic thyroid in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC5477273",
+   "pmcid": "PMC5477273",
+   "journal": "BMC Veterinary Research",
+   "title": "Fibrinogen deficiency in a dog - a case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC6099017",
+   "pmcid": "PMC6099017",
+   "journal": "Clinical Case Reports",
+   "title": "Indolent T‐cell‐rich small B‐cell hepatic lymphoma in a Golden Retriever",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC6295760",
+   "pmcid": "PMC6295760",
+   "journal": "Journal of the South African Veterinary Association",
+   "title": "Unilateral subcutaneous fibroma in the distal femoral region of a 5-year-old Nooitgedacht mare",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC6745400",
+   "pmcid": "PMC6745400",
+   "journal": "Clinical Case Reports",
+   "title": "“Acute onset tetraplegia associated with immune‐mediated thrombocytopenia and suspected secondary intraspinal hemorrhage in a dog”",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC7082872",
+   "pmcid": "PMC7082872",
+   "journal": "JFMS Open Reports",
+   "title": "Unusual presentation of vitamin D3-dependent rickets type II in a kitten",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC8168026",
+   "pmcid": "PMC8168026",
+   "journal": "JFMS Open Reports",
+   "title": "Surgical treatment of a distal oesophageal stricture by mucosal radial incision and dilation in a kitten with secondary megaoesophagus",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC8811182",
+   "pmcid": "PMC8811182",
+   "journal": "Clinical Case Reports",
+   "title": "Unilateral eosinophilic cellulitis leading to implant extrusion after bilateral enucleation in a dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC9361806",
+   "pmcid": "PMC9361806",
+   "journal": "Clinical Case Reports",
+   "title": "Successful treatment of suspect Babesia‐induced ARDS in a dog using lung‐protective positive‐pressure ventilation and neuromuscular blockade",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "test",
+   "case_id": "mcr:test:PMC9789769",
+   "pmcid": "PMC9789769",
+   "journal": "Open Veterinary Journal",
+   "title": "Eosinophilic pulmonary granulomatosis resembling a pulmonary carcinoma in a dog in Hong Kong",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10105785",
+   "pmcid": "PMC10105785",
+   "journal": "Open Veterinary Journal",
+   "title": "Giant and potentially malignant bullae in a dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10163759",
+   "pmcid": "PMC10163759",
+   "journal": "BMC Veterinary Research",
+   "title": "First case report of pustules associated with Escherichia fergusonii in the chinese pangolin (Manis pentadactyla aurita)",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10185866",
+   "pmcid": "PMC10185866",
+   "journal": "JFMS Open Reports",
+   "title": "A case of feline gastrointestinal eosinophilic sclerosing fibroplasia\nassociated with fungal colonisation: endoscopic features, treatment and\nfollow-up",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10240506",
+   "pmcid": "PMC10240506",
+   "journal": "Medical Mycology Case Reports",
+   "title": "First description of Arthroderma lilyanum in a rabbit with a focal alopecic area of the forelimb",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10365913",
+   "pmcid": "PMC10365913",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Delayed Urethral Obstruction after Migration of a Ballistic Pellet in an Alpine Wether",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10459733",
+   "pmcid": "PMC10459733",
+   "journal": "Veterinary Sciences",
+   "title": "Hypoadrenocorticism in a Dog Following Recovery from Alpha-Amanitin Intoxication",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10551546",
+   "pmcid": "PMC10551546",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Multiple intra-abdominal fungal granulomas caused by Scedosporium apiospermum effectively treated with voriconazole in a Golden Retriever",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10668841",
+   "pmcid": "PMC10668841",
+   "journal": "Animals : an Open Access Journal from MDPI",
+   "title": "Vertebral Osteosarcoma in Two Cats—Diagnosis, Treatment, and Outcome",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10741034",
+   "pmcid": "PMC10741034",
+   "journal": "Animals : an Open Access Journal from MDPI",
+   "title": "Various Endoscopic Approaches for Removal of Proventricular Foreign Bodies in Parrots—Three Case Reports",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10755810",
+   "pmcid": "PMC10755810",
+   "journal": "Veterinární Medicína",
+   "title": "Gallbladder atrophy associated with pancreatitis: Clinical and advanced imaging diagnosis in a dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC10955049",
+   "pmcid": "PMC10955049",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Disseminated Rasamsonia argillacea complex infection presenting as intraventricular brain hemorrhage in a German shepherd dog in Australia",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11053675",
+   "pmcid": "PMC11053675",
+   "journal": "Veterinary Sciences",
+   "title": "True Diaphragmatic Hernia (Morgagni Hernia) Incidentally Diagnosed with Positive Contrast Peritoneography in a Cat: A Rare Case Report and a Review",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11281710",
+   "pmcid": "PMC11281710",
+   "journal": "Veterinary Sciences",
+   "title": "Pulmonary Adenocarcinoma with Cutaneous Metastasis in a Dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11297506",
+   "pmcid": "PMC11297506",
+   "journal": "JFMS Open Reports",
+   "title": "MRI of a presumptive intracranial histiocytic sarcoma with extracranial extension in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11386245",
+   "pmcid": "PMC11386245",
+   "journal": "Clinical Case Reports",
+   "title": "Gliosarcoma associated with bilateral hippocampal sclerosis in a cat presenting complex partial seizures with orofacial involvement: A case report",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11394458",
+   "pmcid": "PMC11394458",
+   "journal": "Animals : an Open Access Journal from MDPI",
+   "title": "Ovarian Torsion in a Pet Rabbit (Oryctolagus cuniculus): A Case Report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11433803",
+   "pmcid": "PMC11433803",
+   "journal": "Microorganisms",
+   "title": "Congenital Suipoxvirus Infection in Newborn Piglets in an Austrian Piglet-Producing Farm",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11619615",
+   "pmcid": "PMC11619615",
+   "journal": "BMC Veterinary Research",
+   "title": "Metastasizing dysgerminoma in an inland bearded dragon (Pogona vitticeps)",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11650953",
+   "pmcid": "PMC11650953",
+   "journal": "Journal of Veterinary Emergency and Critical Care",
+   "title": "Pancreatic torsion in a puppy with an acute abdomen",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11869281",
+   "pmcid": "PMC11869281",
+   "journal": "JFMS Open Reports",
+   "title": "Pleural and pericardial effusion associated with Bartonella henselae infection in a feline patient",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC11905653",
+   "pmcid": "PMC11905653",
+   "journal": "Acta Veterinaria Scandinavica",
+   "title": "Lumbar round cell sarcoma in a 10-week-old rottweiler puppy",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC12033810",
+   "pmcid": "PMC12033810",
+   "journal": "JFMS Open Reports",
+   "title": "Mesenteric lymphatic malformation with chylothorax in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC2996389",
+   "pmcid": "PMC2996389",
+   "journal": "Acta Veterinaria Scandinavica",
+   "title": "Anaplasma phagocytophilum infection in a domestic cat in Finland: Case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC3614464",
+   "pmcid": "PMC3614464",
+   "journal": "BMC Veterinary Research",
+   "title": "Magnetic resonance imaging and genetic investigation of a case of rottweiler leukoencephalomyelopathy",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC4078017",
+   "pmcid": "PMC4078017",
+   "journal": "BMC Veterinary Research",
+   "title": "Methamphetamine intoxication in a dog: case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC4489402",
+   "pmcid": "PMC4489402",
+   "journal": "Irish Veterinary Journal",
+   "title": "Bovine congenital erythropoietic protoporphyria in a crossbred limousin heifer in Ireland",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC4604133",
+   "pmcid": "PMC4604133",
+   "journal": "Journal of Toxicologic Pathology",
+   "title": "Lipomatosis of the canine parotid gland: case report with a literature review",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC4706628",
+   "pmcid": "PMC4706628",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Gastrointestinal granuloma due to Candida albicans in an immunocompetent cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5233790",
+   "pmcid": "PMC5233790",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Cutaneous blastomycosis and dermatophytic pseudomycetoma in a Persian cat from Bangkok, Thailand",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5237170",
+   "pmcid": "PMC5237170",
+   "journal": "Acta Veterinaria Scandinavica",
+   "title": "Computed tomographic findings and treatment of a bull with pituitary gland abscess",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5331255",
+   "pmcid": "PMC5331255",
+   "journal": "Clinical Case Reports",
+   "title": "Orbital rhabdomyosarcoma and traumatic neuroma following enucleation for a uveal schwannoma in a dog: a case report",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5361995",
+   "pmcid": "PMC5361995",
+   "journal": "JFMS open reports",
+   "title": "Cryptococcal nasopharyngeal polypoid mass in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5362854",
+   "pmcid": "PMC5362854",
+   "journal": "JFMS open reports",
+   "title": "Lungworm Eucoleus aerophilus (Capillaria aerophila) infection in a feline immunodeficiency virus-positive cat in France",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5362925",
+   "pmcid": "PMC5362925",
+   "journal": "JFMS open reports",
+   "title": "Ascending haemorrhagic myelomalacia associated with systemic hypertension in a hyperthyroid cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5415294",
+   "pmcid": "PMC5415294",
+   "journal": "JFMS open reports",
+   "title": "Multimodal non-surgical treatment of a feline tracheal adenocarcinoma",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5464382",
+   "pmcid": "PMC5464382",
+   "journal": "JFMS Open Reports",
+   "title": "Small intestinal peripheral nerve sheath tumour in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5644637",
+   "pmcid": "PMC5644637",
+   "journal": "Veterinary Sciences",
+   "title": "Investigation of Anti-Myeloperoxidase Antibodies in a Dog with Bilateral Necrotizing Scleritis",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5676260",
+   "pmcid": "PMC5676260",
+   "journal": "Clinical Case Reports",
+   "title": "Uveal myxoid leiomyosarcoma in a horse",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5692241",
+   "pmcid": "PMC5692241",
+   "journal": "JMM Case Reports",
+   "title": "Systemic Rasamsonia piperina infection in a German shepherd cross dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5715593",
+   "pmcid": "PMC5715593",
+   "journal": "Clinical Case Reports",
+   "title": "Rapid postoperative recurrence of a cranial multilobular tumor of bone in a young dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5799650",
+   "pmcid": "PMC5799650",
+   "journal": "Clinical Case Reports",
+   "title": "Azygos continuation of the caudal vena cava with segmental aneurysm, lung lobe torsion and pulmonary thromboembolism in a dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5889221",
+   "pmcid": "PMC5889221",
+   "journal": "Clinical Case Reports",
+   "title": "Bilateral bullous keratopathy secondary to melting keratitis in a Suri alpaca (Vicugna pacos)",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5889230",
+   "pmcid": "PMC5889230",
+   "journal": "Clinical Case Reports",
+   "title": "Arachnoid diverticulum diagnosis following treatment of cryptococcal meningitis in a dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC5980187",
+   "pmcid": "PMC5980187",
+   "journal": "Veterinary Medicine and Science",
+   "title": "Pneumatosis of the intestines, colon and liver in a young cat",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6005283",
+   "pmcid": "PMC6005283",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Common Arterial Trunk in a 3-Day-Old Alpaca Cria",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6312868",
+   "pmcid": "PMC6312868",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Cutaneous sporotrichosis in a stray cat from Thailand",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6390221",
+   "pmcid": "PMC6390221",
+   "journal": "JFMS Open Reports",
+   "title": "Neurolymphomatosis caused by T-cell lymphosarcoma in a cat: imaging\ndescription and treatment review",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6549265",
+   "pmcid": "PMC6549265",
+   "journal": "BMC Veterinary Research",
+   "title": "Intracranial abscess formation in an adult alpaca: a case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6612076",
+   "pmcid": "PMC6612076",
+   "journal": "BMC Veterinary Research",
+   "title": "Non-functional thyroid cystadenoma in three boxer dogs",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6753517",
+   "pmcid": "PMC6753517",
+   "journal": "JFMS Open Reports",
+   "title": "Spindle cell sarcomas, suggestive of peripheral nerve sheath tumours,\narising in the tongues of two cats",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6854922",
+   "pmcid": "PMC6854922",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "African Swine Fever Outbreak at a Farm in Central Namibia",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6935615",
+   "pmcid": "PMC6935615",
+   "journal": "Clinical Case Reports",
+   "title": "Clitoral cyst in a bitch",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6961608",
+   "pmcid": "PMC6961608",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Suspected Radiation-Induced Osteosarcoma in a Domestic Shorthair Cat",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC6969643",
+   "pmcid": "PMC6969643",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Successful Treatment of a Coxofemoral Luxation in a Shetland Pony by Closed Reduction and Prolonged Immobilization Using a Full-Body Animal Rescue Sling",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7193878",
+   "pmcid": "PMC7193878",
+   "journal": "Open Veterinary Journal",
+   "title": "Severe meningoencephalitis secondary to calvarial invasion of Lagenidium giganteum forma caninum in a dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7275946",
+   "pmcid": "PMC7275946",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Suspected Spontaneous Aqueous Humor Misdirection Syndrome in a Boston Terrier",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7293740",
+   "pmcid": "PMC7293740",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Nasopharyngeal Vascular Hamartoma in a Dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7298850",
+   "pmcid": "PMC7298850",
+   "journal": "BMC Veterinary Research",
+   "title": "Ultrasonography of sudden swollen tongue in a calf",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7398966",
+   "pmcid": "PMC7398966",
+   "journal": "Medical Mycology Case Reports",
+   "title": "Successful management of cutaneous paralagenidiosis in a dog treated with mefenoxam, minocycline, prednisone, and hyperbaric oxygen therapy",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7570802",
+   "pmcid": "PMC7570802",
+   "journal": "JFMS Open Reports",
+   "title": "Tracheal pseudomembrane secondary to aspiration pneumonia in a 6-year-old Ragdoll",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7580156",
+   "pmcid": "PMC7580156",
+   "journal": "JFMS Open Reports",
+   "title": "Subarachnoid diverticulum associated with feline infectious peritonitis in a Siberian cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7603567",
+   "pmcid": "PMC7603567",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "The Rare Occurrence of a Left Atrial Thrombus in a Dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7752618",
+   "pmcid": "PMC7752618",
+   "journal": "Clinical Case Reports",
+   "title": "A 7‐week‐old male Golden Retriever with extreme leukocytosis: A case report",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7786979",
+   "pmcid": "PMC7786979",
+   "journal": "BMC Veterinary Research",
+   "title": "First case report of dermatitis associated with Leporacarus gibbus in cat",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7923814",
+   "pmcid": "PMC7923814",
+   "journal": "BMC Veterinary Research",
+   "title": "Ménétrier-like disease in a Pointer with concurrent granulomatous gastritis, helicobacteriosis and leishmaniosis: a case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7934049",
+   "pmcid": "PMC7934049",
+   "journal": "JFMS Open Reports",
+   "title": "Successful resolution of urothorax secondary to non-traumatic uroabdomen in a cat managed with peritoneal dialysis as a bridge to surgery",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7981648",
+   "pmcid": "PMC7981648",
+   "journal": "Clinical Case Reports",
+   "title": "Case report of unilateral retrobulbar hematoma associated with von Willebrand disease in a Doberman Pinscher dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC7998688",
+   "pmcid": "PMC7998688",
+   "journal": "Animals : an Open Access Journal from MDPI",
+   "title": "Unusual Presentation of Aortic Valve Infective Endocarditis in a Dog: Aorto-Cavitary Fistula, Tricuspid Valve Endocarditis, and Third-Degree Atrioventricular Block",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8004793",
+   "pmcid": "PMC8004793",
+   "journal": "Viruses",
+   "title": "SARS-CoV-2 Infection and Antibody Response in a Symptomatic Cat from Italy with Intestinal B-Cell Lymphoma",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8008538",
+   "pmcid": "PMC8008538",
+   "journal": "Acta Veterinaria Scandinavica",
+   "title": "Granulomatous interstitial polymyositis and intramuscular neuritis in a dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8073223",
+   "pmcid": "PMC8073223",
+   "journal": "Veterinary Sciences",
+   "title": "A Case of Infectious Laryngotracheitis in an Organic Broiler Chicken Farm in Greece",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8216744",
+   "pmcid": "PMC8216744",
+   "journal": "Veterinary Medicine : Research and Reports",
+   "title": "Osteogenesis Imperfecta in Two Finnish Lapphund Puppies",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8294148",
+   "pmcid": "PMC8294148",
+   "journal": "Clinical Case Reports",
+   "title": "Suspected Bartonella osteomyelitis in a dog",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8488525",
+   "pmcid": "PMC8488525",
+   "journal": "JFMS Open Reports",
+   "title": "Urinary incontinence secondary to a suspected congenital urethral deformity in a kitten",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8490063",
+   "pmcid": "PMC8490063",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Development of Sciatic Neuropraxia following Abdominal Surgery in 3 Giant Breed Dogs",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8504020",
+   "pmcid": "PMC8504020",
+   "journal": "Acta Veterinaria Scandinavica",
+   "title": "Severe deforming dermatitis in a kitten caused by Caryospora bigenetica",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8604107",
+   "pmcid": "PMC8604107",
+   "journal": "Veterinary Medicine and Science",
+   "title": "Laparoscopic resection of retroperitoneal paraganglioma close to caudal vena cava in a dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8860558",
+   "pmcid": "PMC8860558",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Suspected Primary Spontaneous Asymptomatic Pneumothorax in a Cat",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8955948",
+   "pmcid": "PMC8955948",
+   "journal": "Veterinary Sciences",
+   "title": "Inherited Sensory and Autonomic Neuropathy in a Border Collie, Interest of Oclacitinib for the Control of Self-Mutilation",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8958698",
+   "pmcid": "PMC8958698",
+   "journal": "JFMS Open Reports",
+   "title": "Successful treatment of a lung abscess without surgical intervention in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC8973070",
+   "pmcid": "PMC8973070",
+   "journal": "JFMS Open Reports",
+   "title": "Dilated cardiomyopathy in a cat with congenital hyposomatotropism",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9083054",
+   "pmcid": "PMC9083054",
+   "journal": "JFMS Open Reports",
+   "title": "Surgical treatment of a circumferential oesophagogastric mass associated with a peritoneopericardial diaphragmatic hernia in a Maine Coon cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9380381",
+   "pmcid": "PMC9380381",
+   "journal": "BMC Veterinary Research",
+   "title": "Life-threatening gastrointestinal bleeding caused by jejunal heterotopic gastric mucosa in an adult dog: a rare case report",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9465565",
+   "pmcid": "PMC9465565",
+   "journal": "JFMS Open Reports",
+   "title": "Lumbar intervertebral foraminal disc extrusion in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9469764",
+   "pmcid": "PMC9469764",
+   "journal": "JFMS Open Reports",
+   "title": "Ultrasonographic and colour Doppler features of intrapancreatic splenic tissue in a cat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9487448",
+   "pmcid": "PMC9487448",
+   "journal": "Clinical Case Reports",
+   "title": "Non‐coagulopathic hemothorax in a dog: A case report",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9643767",
+   "pmcid": "PMC9643767",
+   "journal": "JFMS Open Reports",
+   "title": "Spontaneous remission of idiopathic minimal change disease in a\ncat",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9697390",
+   "pmcid": "PMC9697390",
+   "journal": "Veterinary Sciences",
+   "title": "Hemophilia A Resulting in Severe Hyperesthesia Due to Extraparenchymal Spinal Cord Hemorrhage in a Young Golden Retriever Puppy",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9747317",
+   "pmcid": "PMC9747317",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Epidural Fat and Perineural Adipose Tissue Septic Emboli Mimicking Peripheral Nerve Sheath Tumor in a Dog",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9946752",
+   "pmcid": "PMC9946752",
+   "journal": "Case Reports in Veterinary Medicine",
+   "title": "Limbal Squamous Cell Carcinoma in a Black Baldy Cow: Case Report and Surgical Treatment",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "medcasereasoning",
+   "split": "train",
+   "case_id": "mcr:train:PMC9995281",
+   "pmcid": "PMC9995281",
+   "journal": "Medical Mycology Case Reports",
+   "title": "First record of Trichophyton benhamiae isolated from domestic cats in Russia",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12427288",
+   "pmcid": "PMC12427288",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Double-Outlet Right Ventricular Malformation in a Two-Year-Old Aberdeen Angus Cow.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12456267",
+   "pmcid": "PMC12456267",
+   "journal": "Veterinarni medicina",
+   "title": "Conduction block and thin and hypokinetic myocardial segments in feline hypertrophic cardiomyopathy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12479599",
+   "pmcid": "PMC12479599",
+   "journal": "Veterinary research communications",
+   "title": "Extraskeletal chondroma of the tongue in a two-year-old quarter horse colt: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12608081",
+   "pmcid": "PMC12608081",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Aspergillosis and &lt;i&gt;Cyathostoma americana&lt;/i&gt; co-infection in the lower respiratory tract of a Harris's Hawk (&lt;i&gt;Parabuteo unicinctus&lt;/i&gt;).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12609338",
+   "pmcid": "PMC12609338",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Clinical Theileriosis in an Endangered Malayan Tapir Diagnosed Using a Molecular Technique with Successful Treatment and Recovery.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12649630",
+   "pmcid": "PMC12649630",
+   "journal": "Antibiotics (Basel, Switzerland)",
+   "title": "First Report of Multidrug-Resistant &lt;i&gt;Staphylococcus sciuri&lt;/i&gt; Isolated from the Urinary Bladder of a Domestic Rabbit in Romania: A Case Study.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12691265",
+   "pmcid": "PMC12691265",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Patent Pulmonary Infection with the Invasive Pentastomid &lt;i&gt;Raillietiella orientalis&lt;/i&gt; in a Panther Chameleon (&lt;i&gt;Furcifer pardalis&lt;/i&gt;) in Belgium.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12691526",
+   "pmcid": "PMC12691526",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Diagnosis and Surgical Treatment of Nasal Squamous Cell Carcinoma in a Vietnamese Pot-Bellied Pig.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12903918",
+   "pmcid": "PMC12903918",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Disseminated primary pulmonary carcinoma presenting as a chronic enteropathy in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12950065",
+   "pmcid": "PMC12950065",
+   "journal": "Veterinary research communications",
+   "title": "Cryptophthalmia, microphthalmia, oronasal malformation, and hydrocephalus in an aborted equine fetus with umbilical torsion in the state of Mato Grosso, Brazil.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12975408",
+   "pmcid": "PMC12975408",
+   "journal": "Veterinary ophthalmology",
+   "title": "Intraocular Osseous Metaplasia in Norfolk Black Turkey (Meleagris gallopavo): Clinicopathological Characterization of a Rare Avian Condition.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12976564",
+   "pmcid": "PMC12976564",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Treatment of hypersomatotropism in a diabetic dog with transsphenoidal hypophysectomy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12983464",
+   "pmcid": "PMC12983464",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Renal hemangiosarcoma in a free-ranging red fox (&lt;i&gt;Vulpes&lt;/i&gt;vulpes).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC12984727",
+   "pmcid": "PMC12984727",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "An Incidental Necropsy Finding: Intrathoracic Ectopic Liver in a Cat.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13030065",
+   "pmcid": "PMC13030065",
+   "journal": "Veterinary sciences",
+   "title": "Case Report: Pyogranulomatous Panniculitis Mimicking an Invasive Subcutaneous Mass with Muscular Pseudo-Invasion in a Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13032933",
+   "pmcid": "PMC13032933",
+   "journal": "Veterinary research communications",
+   "title": "Cardiac tamponade in a cat with pericardial mesothelioma.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13162872",
+   "pmcid": "PMC13162872",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Successful Management of Recurrent Hemoptysis, Polycythemia and Respiratory Distress in a Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13170497",
+   "pmcid": "PMC13170497",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Integrated imaging and molecular diagnostic approach to congenital hip dysplasia in a Hanwoo calf.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13255910",
+   "pmcid": "PMC13255910",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Glaucoma in a Siberian Tiger (&lt;i&gt;Panthera tigris altaica&lt;/i&gt;) Maintained Under Human Care: A Case Report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13307866",
+   "pmcid": "PMC13307866",
+   "journal": "Veterinary sciences",
+   "title": "Contrast-Enhanced Ultrasonography of Cholecystohepatic Communication Secondary to Gallbladder Rupture in a Dog: A Case Report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13367192",
+   "pmcid": "PMC13367192",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Multimodality imaging features and serial metabolic changes on &lt;sup&gt;18&lt;/sup&gt; F-FDG PET/CT in a dog with granulomatous hepatitis.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13427774",
+   "pmcid": "PMC13427774",
+   "journal": "Veterinary research communications",
+   "title": "Disseminated cutaneous mast cell tumor in a South American coati (Nasua nasua).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13428427",
+   "pmcid": "PMC13428427",
+   "journal": "BMC veterinary research",
+   "title": "Hepatic encephalopathy associated with extensive hepatic diaphragmatic herniation in an adult horse.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13456991",
+   "pmcid": "PMC13456991",
+   "journal": "Frontiers in veterinary science",
+   "title": "Atypical cat-scratch disease with acute high-grade fever and neuropsychiatric symptoms: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13471312",
+   "pmcid": "PMC13471312",
+   "journal": "BMC veterinary research",
+   "title": "Ultrasonographic features of a pulmonary artery pseudoaneurysm secondary to a migrating intrathoracic grass awn in a dog: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13611904",
+   "pmcid": "PMC13611904",
+   "journal": "Veterinary sciences",
+   "title": "Selective Symmetrical Encephalomalacia in a Maine Coon Crossbred Kitten in Italy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13615923",
+   "pmcid": "PMC13615923",
+   "journal": "Veterinary research communications",
+   "title": "Bacillary hemoglobinuria in a dairy cow in Goiás State, Central-West Brazil, without demonstrable evidence of active fascioliasis.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13661326",
+   "pmcid": "PMC13661326",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case Report: Epitheliotropic cutaneous presentation of multicentric diffuse large B-cell lymphoma in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13709510",
+   "pmcid": "PMC13709510",
+   "journal": "Veterinary sciences",
+   "title": "Primary Sublingual S100-Positive Undifferentiated Pleomorphic Sarcoma in a Cat: A Case Report with Comprehensive Exclusionary Immunohistochemistry.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13723504",
+   "pmcid": "PMC13723504",
+   "journal": "Veterinary research communications",
+   "title": "Sarcocystis sp. infection associated to encephalomyelitis and myositis in a Brazilian dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13756587",
+   "pmcid": "PMC13756587",
+   "journal": "Frontiers in veterinary science",
+   "title": "Primary hyperparathyroidism in a cat with synchronous bilateral parathyroid carcinomas: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13761761",
+   "pmcid": "PMC13761761",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Suspected Focal Junctional Tachycardia with Type I Isorhythmic Atrioventricular Dissociation Associated with Diffuse Lymphocytic Myocarditis of Undetermined Etiology in a Cat.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13808421",
+   "pmcid": "PMC13808421",
+   "journal": "Veterinary sciences",
+   "title": "Pancarpal Arthrodesis for Delayed Antebrachiocarpal Hyperextension Instability After Juvenile Forearm Fracture Repair in a Maltese Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "temporal_test",
+   "case_id": "pmccr:temporal_test:PMC13808456",
+   "pmcid": "PMC13808456",
+   "journal": "Veterinary sciences",
+   "title": "Psoriasiform-Lichenoid-like Dermatosis in a Bichon Frise Dog Without Prior Systemic Cyclosporine Exposure.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10090384",
+   "pmcid": "PMC10090384",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case report: Long term follow-up of a large unilateral epididymal cyst in a stallion used for teaching: Is this condition associated with infertility?",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10224474",
+   "pmcid": "PMC10224474",
+   "journal": "Veterinary sciences",
+   "title": "Limiting Factors in Treatment Success of Biofilm-Forming Streptococci in the Case of Canine Infective Endocarditis Caused by <i>Streptococcus canis</i>.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10230030",
+   "pmcid": "PMC10230030",
+   "journal": "Frontiers in veterinary science",
+   "title": "Erythema multiforme in a Central American tapir (<i>Tapirus bairdii</i>) calf, clinical case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10357224",
+   "pmcid": "PMC10357224",
+   "journal": "Veterinary medicine and science",
+   "title": "Surgical treatment of a persistent right aortic arch with concurrent patent ductus arteriosus in a 4-month-old German shepherd dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10413872",
+   "pmcid": "PMC10413872",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case report: Villaret's syndrome caused by middle ear adenocarcinoma in a cat.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC10966427",
+   "pmcid": "PMC10966427",
+   "journal": "Veterinarni medicina",
+   "title": "Concurrent primary splenic lymphoma and mammary gland tumour with polycystic ovaries in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC11633234",
+   "pmcid": "PMC11633234",
+   "journal": "Frontiers in veterinary science",
+   "title": "Case report: Placental chorioadenoma in a primiparous pug dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC12029145",
+   "pmcid": "PMC12029145",
+   "journal": "Microorganisms",
+   "title": "The First Report of a Pulmonary Abscess Due to &lt;i&gt;Streptococcus intermedius&lt;/i&gt; in Rabbits in Romania.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC4405692",
+   "pmcid": "PMC4405692",
+   "journal": "Veterinary research forum : an international quarterly journal",
+   "title": "Concurrent atypical diffused tuberculosis and macrorhabdosis in a canary (Serinus canaria).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC4596470",
+   "pmcid": "PMC4596470",
+   "journal": "BMC veterinary research",
+   "title": "Clinical and histopathological features resembling those of human focal segmental glomerulosclerosis in a cat with nonimmune-mediated glomerulonephropathy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC4672249",
+   "pmcid": "PMC4672249",
+   "journal": "Frontiers in veterinary science",
+   "title": "Clinical Features of Spinal Cord Hemangioblastoma in a Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC4687383",
+   "pmcid": "PMC4687383",
+   "journal": "BMC veterinary research",
+   "title": "First case of Propionibacterium acnes urinary tract infection in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5413317",
+   "pmcid": "PMC5413317",
+   "journal": "Veterinary research forum : an international quarterly journal",
+   "title": "Polymelia with unhealed navel in an Iranian indigenous young fowl.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5623665",
+   "pmcid": "PMC5623665",
+   "journal": "Frontiers in veterinary science",
+   "title": "MRI Findings of Early-Stage Hyperacute Hemorrhage Causing Extramedullary Compression of the Cervical Spinal Cord in a Dog with Suspected Steroid-Responsive Meningitis-Arteritis.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5653892",
+   "pmcid": "PMC5653892",
+   "journal": "Veterinary research forum : an international quarterly journal",
+   "title": "Extraskeletal osteoma in a canary (<i>Serinus canaria</i>).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5778816",
+   "pmcid": "PMC5778816",
+   "journal": "BMC veterinary research",
+   "title": "Solid type primary intraosseous squamous cell carcinoma in a cat.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5937840",
+   "pmcid": "PMC5937840",
+   "journal": "Acta veterinaria Scandinavica",
+   "title": "Loss of alpha-smooth muscle actin expression associated with chronic intestinal pseudo-obstruction in a young Miniature Bull Terrier.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC5964671",
+   "pmcid": "PMC5964671",
+   "journal": "Acta veterinaria Scandinavica",
+   "title": "Bilateral tympanokeratomas (cholesteatomas) with bilateral otitis media, unilateral otitis interna and acoustic neuritis in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6005287",
+   "pmcid": "PMC6005287",
+   "journal": "Case reports in veterinary medicine",
+   "title": "Injection-Site Sarcoma in a Dog: Clinical and Pathological Findings.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6295096",
+   "pmcid": "PMC6295096",
+   "journal": "BMC veterinary research",
+   "title": "A rare case of intracardiac fibrosarcoma with myxoid features inducing venous occlusion in a dog - a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6342549",
+   "pmcid": "PMC6342549",
+   "journal": "MMWR. Morbidity and mortality weekly report",
+   "title": "Rabies in a Dog Imported from Egypt - Connecticut, 2017.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6378717",
+   "pmcid": "PMC6378717",
+   "journal": "BMC veterinary research",
+   "title": "A genetic variant of CYP2R1 identified in a cat with type 1B vitamin D-dependent rickets: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6393890",
+   "pmcid": "PMC6393890",
+   "journal": "Case reports in veterinary medicine",
+   "title": "Successful Surgical Therapy of a Double Aortic Arch in a 10-Month-Old Mixed Breed Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6458861",
+   "pmcid": "PMC6458861",
+   "journal": "Case reports in veterinary medicine",
+   "title": "A Suspected Case of Lyme Borreliosis in a Dog from Belgium.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6507253",
+   "pmcid": "PMC6507253",
+   "journal": "Case reports in veterinary medicine",
+   "title": "Successful Treatment of Transient Central Diabetes Insipidus following Traumatic Brain Injury in a Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6556709",
+   "pmcid": "PMC6556709",
+   "journal": "Journal of the South African Veterinary Association",
+   "title": "Erythrocytosis and fatigue fractures associated with hepatoblastoma in a 3-year-old gelding.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6593590",
+   "pmcid": "PMC6593590",
+   "journal": "Acta veterinaria Scandinavica",
+   "title": "Multiple cartilaginous exostoses in a Swiss Mountain dog causing thoracolumbar compressive myelopathy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6631357",
+   "pmcid": "PMC6631357",
+   "journal": "Veterinary sciences",
+   "title": "Incomplete Urethral Duplication Associated with a Dermoid Cyst within a Vascular Hamartoma in a Female Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6719276",
+   "pmcid": "PMC6719276",
+   "journal": "Case reports in veterinary medicine",
+   "title": "Bilateral Sterile Pyogranulomatous Keratitis in a Dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6789882",
+   "pmcid": "PMC6789882",
+   "journal": "Veterinary sciences",
+   "title": "Metastatic Cardiac Hemangiosarcoma in a 6 Year Old Wheaten Terrier Mix.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6872619",
+   "pmcid": "PMC6872619",
+   "journal": "Journal of veterinary internal medicine",
+   "title": "Immunoglobulin G4-related disease in a dog.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6921595",
+   "pmcid": "PMC6921595",
+   "journal": "BMC veterinary research",
+   "title": "Imaging and pathological findings of intramedullary inflammatory pseudotumour in a miniature dachshund: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6938812",
+   "pmcid": "PMC6938812",
+   "journal": "Medical mycology case reports",
+   "title": "Feline disseminated cutaneous phaeohyphomycosis due to <i>Exophiala spinifera</i>.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC6958315",
+   "pmcid": "PMC6958315",
+   "journal": "Veterinary sciences",
+   "title": "Sertoli Cell Tumor (SCT) in a Captive Black Bear (<i>Ursus americanus</i>).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7029481",
+   "pmcid": "PMC7029481",
+   "journal": "BMC veterinary research",
+   "title": "The secondary KIT mutation p.Ala510Val in a cutaneous mast cell tumour carrying the activating mutation p.Asn508Ile confers resistance to masitinib in dogs.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7096609",
+   "pmcid": "PMC7096609",
+   "journal": "Journal of veterinary internal medicine",
+   "title": "Eltrombopag treatment of a dog with idiopathic aplastic pancytopenia.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7098093",
+   "pmcid": "PMC7098093",
+   "journal": "Irish veterinary journal",
+   "title": "Spontaneous hemispheric ventricular collapse and subarachnoid haemorrhages in a dog with congenital hydrocephalus internus.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7318522",
+   "pmcid": "PMC7318522",
+   "journal": "BMC veterinary research",
+   "title": "The acoustically evoked short latency negative response (ASNR) in a unilaterally deaf cat with histologically-confirmed cochleosaccular degeneration.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7355418",
+   "pmcid": "PMC7355418",
+   "journal": "Veterinary sciences",
+   "title": "Atypical Multibacterial Granulomatous Myositis in a Horse: First Report in Italy.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7558263",
+   "pmcid": "PMC7558263",
+   "journal": "Pathogens (Basel, Switzerland)",
+   "title": "An African Canine Trypanosomosis Case Import: Is There a Possibility of Creating a Secondary Focus of <i>Trypanosoma congolense</i> Infection in France?",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7692660",
+   "pmcid": "PMC7692660",
+   "journal": "Microorganisms",
+   "title": "<i>Mycobacterium uberis</i> Infection in the Subcutaneous Tissue of the Radius/Ulna Area of a Cow.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7712121",
+   "pmcid": "PMC7712121",
+   "journal": "Veterinary sciences",
+   "title": "Primary Retrobulbar Leiomyosarcoma in a Dog: A Case Report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7842009",
+   "pmcid": "PMC7842009",
+   "journal": "BMC veterinary research",
+   "title": "Differential diagnosis for a mandibular mass - a rare case of an odontoameloblastoma in a red deer (Cervus elaphus elaphus).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC7992354",
+   "pmcid": "PMC7992354",
+   "journal": "BMC veterinary research",
+   "title": "First report of urinary tract infection caused by Comamonas kerstersii in a goat.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8471827",
+   "pmcid": "PMC8471827",
+   "journal": "Pathogens (Basel, Switzerland)",
+   "title": "<i>Aspergillus</i> Section <i>Fumigati</i> Pneumonia and Oxalate Nephrosis in a Foal.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8482575",
+   "pmcid": "PMC8482575",
+   "journal": "BMC veterinary research",
+   "title": "Long-term follow-up of portal vein thrombosis in an American Cocker Spaniel with lobular dissecting hepatitis: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8556951",
+   "pmcid": "PMC8556951",
+   "journal": "BMC veterinary research",
+   "title": "The facultative human oral pathogen Prevotella histicola in equine cheek tooth apical/ periapical infection: a case report.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8739977",
+   "pmcid": "PMC8739977",
+   "journal": "Frontiers in veterinary science",
+   "title": "A Case of Ovarian Dysplasia and a Vaginal Fibroleiomyoma in a Young Golden Retriever.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8876332",
+   "pmcid": "PMC8876332",
+   "journal": "Pathogens (Basel, Switzerland)",
+   "title": "Canine <i>Staphylococcus argenteus</i>: Case Report from The Netherlands.",
+   "reason": "animal patient"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC8959317",
+   "pmcid": "PMC8959317",
+   "journal": "Veterinary medicine and science",
+   "title": "Transient thrombocytopenia in a cat following G-CSF treatment.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC9315569",
+   "pmcid": "PMC9315569",
+   "journal": "Veterinary sciences",
+   "title": "Successful Management of and Recovery from Multiple Cranial Nerve Palsies following Surgical Ventral Stabilization in a Dog with Atlantoaxial Subluxation.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC9317245",
+   "pmcid": "PMC9317245",
+   "journal": "BMC veterinary research",
+   "title": "First case of systemic fatal mycobacteriosis caused by Mycobacterium goodii in a pet Kenyan sand boa (Eryx colubrinus loveridgei).",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC9654282",
+   "pmcid": "PMC9654282",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Nontraumatic Paraureteral Urinoma in a Cat with Urolithiasis.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC9701424",
+   "pmcid": "PMC9701424",
+   "journal": "Acta veterinaria Scandinavica",
+   "title": "Cerebellar abiotrophy in an Icelandic horse.",
+   "reason": "veterinary journal"
+  },
+  {
+   "dataset": "pmc_cr",
+   "split": "train",
+   "case_id": "pmccr:train:PMC9735475",
+   "pmcid": "PMC9735475",
+   "journal": "Animals : an open access journal from MDPI",
+   "title": "Feline Cyst-like Lymphocytic Cholangiohepatitis in a Cat: First Case Report.",
+   "reason": "veterinary journal"
+  }
+ ]
+}

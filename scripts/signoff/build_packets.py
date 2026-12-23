@@ -45,14 +45,20 @@ def _jsonl(path: Path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _non_human() -> set:
+    """Case ids of veterinary case reports (scripts/data/filter_non_human.py), excluded from every packet."""
+    p = ROOT / "configs" / "data" / "non_human_cases.json"
+    return {c["case_id"] for c in json.loads(p.read_text())["cases"]} if p.exists() else set()
+
+
 # ---------------------------------------------------------------------------------------------- F17a Bond scale
 def build_f17_bond(n_per_score: int = 20) -> None:
     import bond_scale as B  # scripts/analysis/bond_scale.py
 
     cache = B.load()
-    seen, by_score = set(), defaultdict(list)
+    seen, by_score, nh = set(), defaultdict(list), _non_human()
     for system, tset, case_id, k, gold, ddx in B.items():
-        if not ddx:
+        if not ddx or case_id in nh:
             continue
         key = B.key(gold, ddx)
         if key in seen or key not in cache:
@@ -223,7 +229,7 @@ def build_f17_equiv(n_same: int = 40, n_near: int = 40, n_far: int = 20) -> None
 def build_task2_silver() -> None:
     csv.field_size_limit(10 ** 9)
     path = ROOT / "outputs" / "audit" / "clinician_review" / "silver_audit.csv"
-    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    rows = [r for r in csv.DictReader(path.open(encoding="utf-8")) if r["case_id"] not in _non_human()]
     yn = [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}]
     five = [{"value": str(i), "label": str(i)} for i in range(1, 6)]
     fields = [

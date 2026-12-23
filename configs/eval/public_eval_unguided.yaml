@@ -14,3 +14,4 @@ systems:
     guided: false
     server: {endpoint: "http://127.0.0.1:8012/v1", model: clinblueprint, temperature: 0.0, top_p: 1.0, top_k: -1,
              max_tokens: 4096, enable_thinking: false, concurrency: 32}
+non_human_cases: configs/data/non_human_cases.json   # human-only sensitivity (MedCaseReasoning as released)
