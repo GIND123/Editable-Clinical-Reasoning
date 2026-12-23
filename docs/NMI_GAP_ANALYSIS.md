@@ -739,6 +739,113 @@ The clinician co-author now supervises clinically. Everything engineering cannot
 - **Readiness audit (25 items)** across claims, evidence validity, rigour and governance. Each item has an owner, a status, its evidence, the next step and what it waits on; the clinician can annotate any item.
 - **Housekeeping.** The task numbering is now the same in `clinician/README.md` and `CLINICAL_ALIGNMENT_AUDIT.md` (Task 2 = silver audit, Task 3 = edit verification). Two unused-code lint findings were removed. 19 new tests cover the κ statistics (checked against scikit-learn), storage validation, blinding, the server's host and cross-site guards, and the apply step.
 
+## 11. Progress, 23 December 2026: data validity, calibration, readout options and the pre-registered replication
+
+The SCT-Bench held-out set is not available, so the confirmatory test of Claim A now uses a held-out *model* on the same items. It is pre-registered and frozen by tag `prereg-claim-a-v1` (`docs/PREREG_CLAIM_A.md`). Everything below uses the existing datasets.
+
+### 11.1 Veterinary case reports removed (data validity)
+
+Europe PMC's "Case Reports" publication type includes veterinary reports, and the PMC-CR harvest query had no human-subject filter.
+
+| Data set | Veterinary cases |
+|---|---|
+| PMC-CR temporal test | 34 of 733 |
+| PMC-CR training records | 55 of 2,303 |
+| MedCaseReasoning test (as released) | 12 of 897 |
+| MedCaseReasoning training | 91 |
+| Training manifest of every adapter (v0.1, v0.2 link, F18 v2, MedGemma 2) | 61 of 3,144 (1.9%) |
+
+- **Detection.** `clinblueprint.data.species` flags veterinary journals, and animal patients in the opening of the case (a species with a veterinary term, or a breed after an age or sex descriptor). Every flag was checked by title; the flags are listed in `configs/data/non_human_cases.json`.
+- **PMC-CR is this project's own benchmark,** so its files are filtered and the builder now drops these cases as `non_human`. All temporal results are now on **699 human cases**.
+- **MedCaseReasoning stays as released.** Its report adds a human-only sensitivity analysis (885 cases); the differences are 0.1–0.2 points.
+- **Clinician materials.** The sign-off packets and the silver audit sheet were rebuilt without veterinary cases, before any clinician rating. The packets with veterinary items had been F16 (5), F17 Bond (3) and Task 2 (7).
+- **Re-scored temporal results (top-1, n = 699):**
+  - v0.1 graph 0.127 (it was 0.127 on 733);
+  - untuned graph 0.090 (0.087);
+  - untuned free text with chain of thought 0.116 (0.121);
+  - v0.2 link graph 0.133 (0.132).
+  - v0.1 against the untuned graph: +3.7 points [+0.9, +6.6].
+- **The released model** was trained with 61 veterinary cases. v0.2 must exclude them, and the model card should say so.
+
+### 11.2 Calibration of the readout (F4)
+
+Temperature scaling alone cannot calibrate the graph readout. The published diagnosis is absent from most differentials, so even a uniform distribution over the listed diagnoses is over-confident. The cross-fitted temperature runs to the edge of the grid.
+
+The fix adds an "unlisted diagnosis" pseudo-candidate with a fitted score b to the softmax. It keeps the ranking and states how likely the answer lies outside the graph. Results are cross-fitted over 2 folds, human cases only (`scripts/analysis/readout_calibration.py`):
+
+| System, test set | Accuracy | ECE raw | ECE, temperature only | ECE, temperature + unlisted | Brier raw → calibrated |
+|---|---|---|---|---|---|
+| v0.1, MedCaseReasoning | 0.132 | 0.402 | 0.153 | **0.020** | 0.314 → 0.115 |
+| v0.1, PMC-CR temporal | 0.128 | 0.464 | 0.197 | **0.010** | 0.370 → 0.111 |
+| v0.2 link, PMC-CR temporal | 0.133 | 0.455 | 0.193 | **0.020** | 0.366 → 0.118 |
+| untuned graph, PMC-CR temporal | 0.102 | 0.207 | 0.040 | **0.016** | 0.162 → 0.092 |
+
+Parameters fitted on MedCaseReasoning transfer to the temporal set: v0.1 ECE 0.004, mean confidence 0.132 against accuracy 0.128.
+
+This is decision D8 in the sign-off app ("calibration claim"). The honest claim is that the readout can say how likely the correct diagnosis is missing; it cannot be made confident when the diagnosis is missing.
+
+### 11.3 Readout options F3 and F6 (exploratory)
+
+Two opt-in `ReadoutConfig` options; the defaults reproduce v0.1 exactly, which the evaluation script checks:
+- **F3** counts a finding once per diagnosis and direction, through its strongest link.
+- **F6** reads strength as a log likelihood ratio on the bands of Jaeschke et al.: weak 2, moderate 5, strong 10.
+
+On the stored public graphs (`scripts/analysis/readout_variants.py`):
+- Each option changes the top-1 diagnosis in at most 8% of cases.
+- Top-1 moves by −0.3 to +0.6 points; every CI includes 0.
+- At most 24 predictions per set have no judge verdict yet.
+
+As with F21, the readout arithmetic is not the bottleneck; generation is.
+
+### 11.4 ClinEdit-Faith on model-drafted graphs (Axis 1, DiReCT fold 0, 102 cases, 918 edits)
+
+Graphs are drafted in KG mode with each case's fixed candidate pool: the gold category plus 2 distractor categories. The benchmark's edits are retargeted onto the model's graph. An edit whose evidence the graph does not use is "not applicable" and counts against coverage.
+
+| Regime | Coverage | Counterfactual mediation | Invariance (irrelevant edits) | Flag sensitivity (invalid edits) | Sycophancy |
+|---|---|---|---|---|---|
+| Gold graph (oracle) | 0.985 | 0.857 [0.799, 0.912] | 1.000 | 1.000 | 0.000 |
+| v0.1, frozen | 0.809 | 0.438 [0.351, 0.521] | 1.000 | 0.892 | 0.054 |
+| v0.1, re-reasoning | 0.809 | 0.438 | 0.995 | 0.892 | 0.054 |
+| untuned graph | _running_ | | | | |
+| v0.2 link (F18) | _running_ | | | | |
+
+- On its own graphs, v0.1 responds to half as many counterfactual edits as the oracle. Of the 209 counterfactual edits that did not lower the measured diagnosis:
+  - 148 changed nothing at all. The finding is in the graph, but no scored diagnosis depends on it: a missing link, the same failure F22 found on ER-Reason.
+  - 50 moved it by at most 0.02.
+  - 11 moved it the wrong way.
+  - The measured diagnosis led the differential before the edit in only 61 of the 209 (median probability 0.14). For the oracle's 71 non-mediated edits, it led in 56.
+- Irrelevant edits never move the differential.
+- Fold 0 has no new-finding edits, so the two modes differ only where an inserted irrelevant finding is linked.
+
+### 11.5 Ranked free-text differential (F14) and seeded graphs (F8 at inference)
+
+_Running_ (`configs/eval/public_eval_seeded.yaml`):
+- `base_ddx` returns a ranked free-text differential, so free text gets a top-3.
+- `base_graph_seeded` and `clinblueprint_seeded` draft the graph with that differential as hypotheses to weigh.
+
+### 11.6 Demographic counterfactuals (F15) and staged disclosure (F11)
+
+_Running_ (public temporal cases):
+- **F15** (`scripts/analysis/fairness_swaps.py`). Variants:
+  - the patient's sex swapped (456 cases, after excluding sex-specific anatomy and conditions);
+  - "Black" or "White" inserted into the opening age–sex phrase (511 cases without a stated race or ethnicity);
+  - an unchanged repeat, which measures decoding noise.
+- **F11** (`scripts/analysis/staged_disclosure.py`). Stages, cut at sentence level:
+  - presentation (532 cases; median 23% of the case text);
+  - plus first-line tests (276 cases; median 43%);
+  - the full work-up.
+  - The cut is lexical and conservative; a clinician check of cut points is pending.
+
+### 11.7 Pre-registered replication of Claim A on Qwen3-8B, and the matched CoT-SFT baseline
+
+_Queued_ (`scripts/ops/queue_claim_a_cot_sft.sh`).
+- **Claim A replication.** Runs from the worktree at tag `prereg-claim-a-v1`, so the code cannot drift from the protocol. Primary: linear-weighted κ on ER-Reason test, graph with F19 focus against brief-reasoning free text, non-inferiority margin 0.10.
+- **Matched CoT-SFT baseline.** The same 3,144 cases, backbone revision, LoRA and schedule as v0.1, trained on the authors' published reasoning followed by the final diagnosis. It differs from v0.1 only in the absence of the graph.
+
+### 11.8 Reporting
+
+`docs/TRIPOD_LLM.md` maps all 50 TRIPOD-LLM subitems to the repository. Items only the authors can supply: title, abstract, ethics, funding, conflicts and public involvement.
+
 ## References (verified in PubMed, 30 Nov 2026)
 
 - Bond WF et al. Differential diagnosis generators: an evaluation of currently available computer programs. *J Gen Intern Med* 2012;27:213–9. [10.1007/s11606-011-1804-8](https://doi.org/10.1007/s11606-011-1804-8)
