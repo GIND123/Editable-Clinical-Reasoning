@@ -88,3 +88,16 @@ mapping. Unparsable answers count as 0.
 
 None at freezing. Any later change is listed here with its date and reason, and the pre-registered analysis is
 reported alongside it.
+
+1. **Serving memory (24 Dec 2026, execution only; no change to model, data, prompts, decoding or analysis).**
+   - The GPU is shared with another user's job, which had grown to about 25 GB, so the bf16 weights plus a KV cache
+     no longer fit beside it with safe headroom.
+   - The server was started with the frozen `scripts/serve_qwen8b.sh` arguments, plus `--cpu-offload-gb 6`, at
+     gpu-memory-utilization 0.33 (`scripts/ops/queue_claim_a_cot_sft.sh`, sized by `scripts/ops/gpu_fit.py`).
+   - Offloaded weights stay bf16 and are computed on the GPU, so this changes throughput, not the arithmetic.
+   - Server batch size, which the protocol leaves open, was 32; batching can change greedy outputs at the level of
+     floating-point noise in vLLM.
+   - Code, configuration and prompts ran from the worktree at tag `prereg-claim-a-v1`, so they cannot drift (import path
+     checked in `outputs/logs/queue_23dec.log`).
+   - A first attempt failed before any item was scored: one missing data link in the worktree. Fixing it changed no
+     code.
