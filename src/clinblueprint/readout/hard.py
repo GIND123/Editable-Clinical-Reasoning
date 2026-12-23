@@ -54,6 +54,19 @@ class ReadoutConfig:
     drafter_p_weight: float = 0.0
     log_prior: Dict[str, float] = field(default_factory=dict)  # case-independent base rates
     unknown_prior: float = 0.0
+    # Audit A6 options (opt-in; the defaults reproduce v0.1 and the pre-registered analyses):
+    dedup_findings: bool = False       # F3: a finding counts once per diagnosis and direction, via its strongest link
+    strength_scale: str = "linear"     # F6: "llr" reads strength as a log likelihood ratio (Jaeschke et al. 1994)
+
+
+# F6: strength -> likelihood ratio. Jaeschke et al. (JAMA 1994): LR 2-5 small, 5-10 moderate, >10 large and often
+# conclusive changes in probability (reciprocals for refutation). Weak 0.3 -> 2, moderate 0.6 -> 5, strong 0.9 -> 10.
+_LLR_X = (0.0, 0.3, 0.6, 0.9, 1.0)
+_LLR_Y = tuple(float(np.log(v)) for v in (1.0, 2.0, 5.0, 10.0, 20.0))
+
+
+def llr_strength(strength: float) -> float:
+    return float(np.interp(strength, _LLR_X, _LLR_Y))
 
 
 class HardReadout:
@@ -89,13 +102,47 @@ class HardReadout:
                 return 0.0
         return g
 
-    def support_refute(self, G: ReasoningGraph) -> Tuple[Dict[str, float], Dict[str, float]]:
-        S = {d: 0.0 for d in G.diagnoses}
-        F = {d: 0.0 for d in G.diagnoses}
+    def _leaf_observations(self, G: ReasoningGraph, rid: str, _stack: Optional[Set[str]] = None) -> Set[str]:
+        r = G.rationales.get(rid)
+        stack = set() if _stack is None else _stack
+        if r is None or rid in stack:
+            return set()
+        out: Set[str] = set()
+        for p in r.premises:
+            if p in G.observations:
+                out.add(p)
+            elif p in G.rationales:
+                out |= self._leaf_observations(G, p, stack | {rid})
+        return out
+
+    def rationale_values(self, G: ReasoningGraph) -> Dict[str, float]:
+        """Unsigned value each rationale contributes to its diagnosis (after the F6 scale and F3 de-duplication)."""
+        scale = llr_strength if self.cfg.strength_scale == "llr" else (lambda x: x)
+        vals: Dict[str, float] = {}
+        groups: Dict[Tuple[str, Relation], List[str]] = {}
         for r in G.rationales.values():
             if r.target not in G.diagnoses:
                 continue
-            v = r.strength * self.rationale_factor(G, r.id)
+            vals[r.id] = scale(r.strength) * self.rationale_factor(G, r.id)
+            groups.setdefault((r.target, r.relation), []).append(r.id)
+        if self.cfg.dedup_findings:
+            for rids in groups.values():
+                used: Set[str] = set()
+                for rid in sorted(rids, key=lambda i: -vals[i]):  # stable: ties keep graph order
+                    if vals[rid] <= 0:
+                        continue
+                    obs = self._leaf_observations(G, rid) or {rid}
+                    if obs & used:
+                        vals[rid] = 0.0
+                    else:
+                        used |= obs
+        return vals
+
+    def support_refute(self, G: ReasoningGraph) -> Tuple[Dict[str, float], Dict[str, float]]:
+        S = {d: 0.0 for d in G.diagnoses}
+        F = {d: 0.0 for d in G.diagnoses}
+        for rid, v in self.rationale_values(G).items():
+            r = G.rationales[rid]
             if r.relation == Relation.SUPPORTS:
                 S[r.target] += v
             else:
@@ -184,10 +231,11 @@ class HardReadout:
     def explain(self, G: ReasoningGraph, key: str) -> List[Tuple[str, float]]:
         """Per-rationale contribution to score(key): [(rationale id, contribution)]."""
         contrib: List[Tuple[str, float]] = []
+        vals = self.rationale_values(G)
         for ids, depth in self.path(G, key):
             w = self.cfg.ancestor_decay ** depth
             for d in ids:
                 for r in G.rationales_for(d):
                     sign = self.cfg.w_support if r.relation == Relation.SUPPORTS else -self.cfg.w_refute
-                    contrib.append((r.id, w * sign * r.strength * self.rationale_factor(G, r.id)))
+                    contrib.append((r.id, w * sign * vals.get(r.id, 0.0)))
         return sorted(contrib, key=lambda t: -abs(t[1]))

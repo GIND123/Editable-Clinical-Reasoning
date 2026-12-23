@@ -128,3 +128,31 @@ def test_duplicate_diagnoses_merge_and_identical_links_collapse():
     assert rep.codes()["DUPLICATE_DIAGNOSIS"] == 1 and rep.codes()["DUPLICATE_LINK"] == 1
     G3, rep3 = check_graph(G, note, None, merge_duplicates=False)
     assert len(G3.diagnoses) == 3 and not rep3.merged
+
+
+def test_f3_dedup_and_f6_llr_are_opt_in():
+    import numpy as np
+
+    from clinblueprint.readout.hard import llr_strength
+    from clinblueprint.schema import ReasoningGraph
+    from clinblueprint.schema.graph import Relation
+
+    G = ReasoningGraph(case_id="f3")
+    G.add(Observation(id="O1", text="pleuritic chest pain"))
+    G.add(Observation(id="O2", text="tachycardia"))
+    G.add(Diagnosis(id="D1", category="open", leaf="Pulmonary embolism"))
+    G.add(Diagnosis(id="D2", category="open", leaf="Pneumonia"))
+    # O1 restated for D1 in two rationales; the weaker one must not count again under F3
+    G.add(Rationale(id="R1", premises=["O1"], claim="", target="D1", relation=Relation.SUPPORTS, strength=0.6))
+    G.add(Rationale(id="R2", premises=["O1", "O2"], claim="", target="D1", relation=Relation.SUPPORTS, strength=0.3))
+    G.add(Rationale(id="R3", premises=["O2"], claim="", target="D2", relation=Relation.SUPPORTS, strength=0.6))
+    base = HardReadout(None).node_evidence(G)
+    assert np.isclose(base["D1"], 0.9) and np.isclose(base["D2"], 0.6)
+    f3 = HardReadout(None, ReadoutConfig(dedup_findings=True)).node_evidence(G)
+    assert np.isclose(f3["D1"], 0.6) and np.isclose(f3["D2"], 0.6)
+    assert np.isclose(llr_strength(0.9), np.log(10)) and np.isclose(llr_strength(0.3), np.log(2))
+    f6 = HardReadout(None, ReadoutConfig(strength_scale="llr")).node_evidence(G)
+    assert np.isclose(f6["D1"], np.log(5) + np.log(2))
+    # explain() reports the counted contributions
+    ex = dict(HardReadout(None, ReadoutConfig(dedup_findings=True)).explain(G, "open::Pulmonary embolism"))
+    assert np.isclose(ex["R1"], 0.6) and ex["R2"] == 0.0
