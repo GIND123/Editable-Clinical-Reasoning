@@ -1,0 +1,20 @@
+# Matched-data chain-of-thought SFT baseline for the public model (audit A6, "without losing accuracy").
+# Same 3,144 cases as ClinBlueprint-4B v0.1 (its training manifest), same backbone revision, LoRA and schedule;
+# targets are the published authors' reasoning followed by "Final diagnosis: <dx>", with the evaluation prompt of
+# the free-text systems. It differs from v0.1 only in the absence of the graph bottleneck. Not released.
+#   clinblueprint train-cot-sft --config configs/train/cot_sft_public_qwen3_4b.yaml
+defaults:
+  - ../model/qwen3_4b.yaml
+seed: 0
+output_dir: outputs/cot_sft/public_qwen3_4b_v0_1_matched
+train_files:
+  - data/silver/public/medcasereasoning_train.silver.jsonl
+  - data/silver/public/pmc_cr_train.silver.jsonl
+case_manifest: outputs/sft/public_qwen3_4b_v0_1/training_manifest.jsonl
+prefer_clinician_text: true
+cot_candidates: false
+model:
+  revision: 1cfa9a7208912126459214e8b04321603b3df60c
+  max_length: 8192
+lora: {r: 32, alpha: 64, dropout: 0.05}
+train: {batch_size: 1, grad_accum: 16, lr: 1.0e-4, epochs: 2, warmup_ratio: 0.03, save_steps: 100}

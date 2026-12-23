@@ -47,10 +47,18 @@ def main(cfg: Dict[str, Any]) -> None:
     fold_map = json.load(open(cfg["fold_file"])) if cfg.get("fold_file") else None
     corpus = load_graph_corpus(cfg["train_files"], cfg.get("exclude_folds"), fold_map,
                                cfg.get("train_graph_limit"), cfg.get("seed", 0))
+    if cfg.get("case_manifest"):  # matched data: exactly the cases of a graph-SFT run's training manifest
+        keep = {json.loads(line)["case_id"] for line in open(cfg["case_manifest"], encoding="utf-8")}
+        corpus = [(rec, G) for rec, G in corpus if rec.case_id in keep]
+        missing = len(keep) - len({rec.case_id for rec, _ in corpus})
+        if missing:
+            raise ValueError(f"{missing} manifest cases are not in train_files")
     exs = []
     for rec, G in corpus:
         reasoning = rec.rationale if (cfg.get("prefer_clinician_text", True) and rec.rationale) else graph_to_prose(G)
-        cands = [split_dx_key(k)[1] for k in rec.candidates] if rec.candidates else None
+        # cot_candidates: false uses the evaluation prompt of the free-text systems (no candidate list)
+        cands = ([split_dx_key(k)[1] for k in rec.candidates] if rec.candidates and cfg.get("cot_candidates", True)
+                 else None)
         exs.append(TextExample(P.cot_messages(rec.note, cands),
                                f"{reasoning}\nFinal diagnosis: {split_dx_key(rec.final_dx)[1]}", "cot", rec.case_id))
     random.Random(cfg.get("seed", 0)).shuffle(exs)
@@ -81,4 +89,5 @@ def main(cfg: Dict[str, Any]) -> None:
     out = ensure_dir(cfg["output_dir"])
     model.save_pretrained(str(Path(out) / "adapter"))
     tok.save_pretrained(str(Path(out) / "adapter"))
-    write_json(Path(out) / "cot_sft_summary.json", {"n_examples": len(toks)})
+    write_json(Path(out) / "cot_sft_summary.json", {"n_examples": len(toks), "n_cases": len(corpus),
+                                                    "n_dropped_over_length": len(exs) - len(toks)})
