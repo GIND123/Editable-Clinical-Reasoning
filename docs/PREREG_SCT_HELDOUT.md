@@ -1,6 +1,8 @@
 # Pre-registration: confirmatory SCT-Bench held-out test of Claim A
 
-Status: **draft, 15 December 2026**.
+Status: **superseded, 23 December 2026.** The SCT-Bench held-out set is not available to the project, so this test cannot be run. The confirmatory test of Claim A is now the held-out-model replication in [PREREG_CLAIM_A.md](PREREG_CLAIM_A.md). This draft is kept as the record of the earlier plan; its development numbers and expected-precision analysis still apply to SCT-Bench public.
+
+Original status: draft, 15 December 2026.
 - **Before held-out access:** the open choices marked **[to fix]** are settled, and the file is frozen by a tagged commit.
 - **From then on:** nothing below changes after any held-out item has been seen.
 

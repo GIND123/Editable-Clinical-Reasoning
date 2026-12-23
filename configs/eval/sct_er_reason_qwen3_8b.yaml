@@ -1,0 +1,22 @@
+# Claim A replication on a held-out model (docs/PREREG_CLAIM_A.md, frozen by tag prereg-claim-a-v1).
+# Server: scripts/serve_qwen8b.sh (Qwen3-8B, untuned, port 8014). Local only.
+#   clinblueprint evaluate-sct --config configs/eval/sct_er_reason_qwen3_8b.yaml
+provenance: physionet
+output_dir: outputs/eval/sct_er_reason_qwen3_8b
+sct_items: data/processed/er_reason/er_reason.sct.jsonl
+dev_frac: 0.3
+seed: 0
+kg_dir: null
+systems:
+  - {type: clinblueprint, name: q8_graph_focus, readout: hard, link_focus: true,
+     server: {endpoint: "http://127.0.0.1:8014/v1", model: q8, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 48}}
+  - {type: direct_likert, name: q8_direct_reasoned, reason: true,
+     server: {endpoint: "http://127.0.0.1:8014/v1", model: q8, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 1024, enable_thinking: false, concurrency: 48}}
+  - {type: direct_likert, name: q8_direct_choice, guided: choice,
+     server: {endpoint: "http://127.0.0.1:8014/v1", model: q8, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 16, enable_thinking: false, concurrency: 48}}
+  - {type: clinblueprint, name: q8_graph, readout: hard,
+     server: {endpoint: "http://127.0.0.1:8014/v1", model: q8, temperature: 0.0, top_p: 1.0, top_k: -1,
+              max_tokens: 4096, enable_thinking: false, concurrency: 48}}
