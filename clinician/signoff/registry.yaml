@@ -285,8 +285,8 @@ readiness:
     item: "Claim A: graph-mediated belief updating matches free text"
     owner: E + C
     status: partial
-    evidence: "ER-Reason: graph + F19 matches free text in both families (Qwen κ 0.47 vs 0.46; MedGemma 2 0.54 vs 0.47), exploratory. SCT-Bench public: every graph below free text (best -0.04 [-0.22, +0.14])."
-    next: "The SCT-Bench held-out set is unavailable. Confirmatory test is now the pre-registered held-out-model replication (Qwen3-8B, frozen by tag prereg-claim-a-v1), queued 23 Dec; H1 is κ non-inferiority at δ = 0.10."
+    evidence: "Confirmatory (pre-registered, held-out model Qwen3-8B, ER-Reason test, 559 items / 135 patients, 24 Dec): graph + F19 κ 0.507 vs free text 0.458, difference +0.050 [-0.015, +0.111]; H1 non-inferiority at δ = 0.10 holds, H2 superiority does not. Direction accuracy +6.3 points [+1.8, +10.7]. Without F19 the graph trails free text (-0.066 [-0.133, -0.002]). SCT-Bench public (descriptive, ER-Reason thresholds): graph below free text, credit 0.405 vs 0.555 (-0.150 [-0.268, -0.019]); 67% of findings unlinked. Development families: ER-Reason level, SCT-Bench below."
+    next: "Claim A holds on the same items across models, not across item sources: the paper must say so (§1 and §7 of the prereg). Clinician confirms δ (PR1)."
     blocked_by: [PR1]
     ref: docs/PREREG_CLAIM_A.md
   - id: N02
@@ -440,8 +440,8 @@ readiness:
     item: Pre-registered confirmatory test for Claim A
     owner: E + C
     status: partial
-    evidence: "Frozen 23 Dec by tag prereg-claim-a-v1 (held-out model Qwen3-8B on ER-Reason; δ = 0.10 set from development data alone). Runs from a worktree at the tag."
-    next: Clinician confirms δ (PR1); report H1/H2 and any deviation in §8.
+    evidence: "Frozen 23 Dec by tag prereg-claim-a-v1 (held-out model Qwen3-8B on ER-Reason; δ = 0.10 set from development data alone). Ran 24 Dec from a worktree at the tag: H1 holds (+0.050 [-0.015, +0.111]), H2 does not. One execution deviation (CPU offload on the shared GPU), recorded in §8. Outputs: outputs/analysis/prereg_claim_a/."
+    next: Clinician confirms δ (PR1). If another δ is chosen, report it alongside as a deviation.
     blocked_by: [PR1]
     ref: docs/PREREG_CLAIM_A.md
   - id: N21

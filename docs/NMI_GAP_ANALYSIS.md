@@ -856,8 +856,33 @@ _Running_ (public temporal cases):
 
 ### 11.7 Pre-registered replication of Claim A on Qwen3-8B, and the matched CoT-SFT baseline
 
-_Queued_ (`scripts/ops/queue_claim_a_cot_sft.sh`).
-- **Claim A replication.** Runs from the worktree at tag `prereg-claim-a-v1`, so the code cannot drift from the protocol. Primary: linear-weighted κ on ER-Reason test, graph with F19 focus against brief-reasoning free text, non-inferiority margin 0.10.
+**Claim A replication (confirmatory; ran 24 Dec).**
+- **Setup.** The code ran from the worktree at tag `prereg-claim-a-v1`, so it could not drift from the protocol. The pre-registered analysis script is byte-identical to the frozen one. There is one execution deviation: part of the weights was offloaded to CPU memory on the shared GPU (`docs/PREREG_CLAIM_A.md` §8). Outputs are in `outputs/analysis/prereg_claim_a/`.
+
+Primary analysis, ER-Reason test (559 items, 135 patients; cluster bootstrap over patients, 2,000 resamples):
+
+| Comparison (graph − free text) | κ | Difference in κ [95% CI] | Direction accuracy | Difference in direction |
+|---|---|---|---|---|
+| **Graph + F19 vs brief-reasoning free text (H1, H2)** | 0.507 vs 0.458 | **+0.050 [−0.015, +0.111]** | 0.732 vs 0.669 | +6.3 points [+1.8, +10.7] |
+| Graph + F19 vs constrained-choice free text | 0.507 vs 0.244 | +0.264 [+0.201, +0.322] | 0.732 vs 0.476 | +25.6 points |
+| Graph without F19 vs brief-reasoning free text (descriptive) | 0.391 vs 0.458 | −0.066 [−0.133, −0.002] | 0.601 vs 0.669 | −6.8 points |
+
+- **Verdict on H1 (primary, non-inferiority, δ = 0.10):** holds. The lower bound, −0.015, is above −0.10.
+- **Verdict on H2 (superiority):** does not hold; the lower bound is below 0.
+- **Secondary non-inferiority, direction accuracy (δ = 5 points):** holds; its lower bound is above 0.
+- **Graph secondary outcomes (F19):** link coverage 0.90, trajectory ρ 0.50, final top-1 0.61. Without F19: 0.64, 0.44 and 0.56.
+- **F22 error classes (graph + F19, ER-Reason test):** unlinked 10%; linked with the wrong sign 11%; linked with the right sign 70%, of which 40 points have the exact magnitude; gold answer 0 in 9%.
+  - When linked, the graph gets the sign right in 86% of items. Free text gets it right in 73% of the same items.
+  - Without F19, 36% of findings are unlinked. F19 removes most of the "missing link" failure found in development.
+- **SCT-Bench public (secondary, descriptive; 46 items, 21 stems; thresholds carried over from ER-Reason as pre-registered):**
+  - SCT credit: graph + F19 0.405, free text 0.555, difference −0.150 [−0.268, −0.019].
+  - κ: 0.198 vs 0.321, difference −0.123 [−0.275, +0.050].
+  - Here 67% of findings stay unlinked, and when linked the sign agreement is 0.69 (13 items).
+- **What this means.**
+  - The development finding replicates on a model that played no part in developing the protocol: on ER-Reason, graph-mediated updating is non-inferior to free text, and better on direction.
+  - It still does not transfer to SCT-Bench's vignettes, where the 8B graph rarely links the new finding to the asked hypothesis. This is the same pattern as both development families.
+  - The paper must state the claim at that scope, as §1 and §7 of the protocol require: a protocol that transfers across models on the same item source, not across item sources.
+
 - **Matched CoT-SFT baseline.** The same 3,144 cases, backbone revision, LoRA and schedule as v0.1, trained on the authors' published reasoning followed by the final diagnosis. It differs from v0.1 only in the absence of the graph.
 
 ### 11.8 Reporting

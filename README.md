@@ -27,6 +27,11 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   - **Link training.** F18 helped Qwen3-4B and hurt MedGemma 2, because its targets taught sparse linking. F18 v2 repairs MedGemma 2 but beats F19 alone in neither family.
   - **Where the graph fails (F22).** On ER-Reason, when the graph links the finding to the asked hypothesis, it gets the direction right at least as often as free text on the same items. The main error is not linking. On SCT-Bench, Qwen3-4B's links also point the wrong way more often.
 - **Hospital notes, DiReCT (507 cases, top-1):** free text 20.9%, v0.1 graph 17.4%, F18 graph 18.9%, F18 v2 graph 17.9% (Qwen3-4B). The exact principal diagnosis is missing from about 70% of the graphs, so the main loss is generating it, not ranking it. Re-ranking by note section (F21) did not help.
+- **Confirmatory test of Claim A (pre-registered, 24 December).** The held-out SCT-Bench items are unavailable, so Claim A was replicated on a held-out *model*, Qwen3-8B, under the protocol frozen at tag `prereg-claim-a-v1` ([PREREG_CLAIM_A.md](docs/PREREG_CLAIM_A.md)).
+  - On ER-Reason test (559 items, 135 patients), the graph with F19 reached κ 0.507 against 0.458 for brief-reasoning free text: difference +0.050 [−0.015, +0.111].
+  - **H1, non-inferiority at δ = 0.10: holds.** H2, superiority: does not. Direction accuracy is +6.3 points [+1.8, +10.7].
+  - On SCT-Bench public (descriptive), the graph still trails free text: credit 0.405 vs 0.555. There, 67% of new findings are left unlinked.
+  - So the claim holds across models on the same item source, not across item sources.
 - **23–24 December** ([§11](docs/NMI_GAP_ANALYSIS.md#11-progress-23-december-2026-data-validity-calibration-readout-options-and-the-pre-registered-replication)):
   - **Data validity.** Europe PMC's "Case Reports" type includes veterinary reports. They are removed from PMC-CR (temporal test now 699 human cases) and reported as a human-only sensitivity analysis on MedCaseReasoning (12 of 897). 61 of v0.1's 3,144 training cases (1.9%) were animals; v0.2 excludes them.
   - **Calibration (F4).** Temperature alone leaves ECE at 0.15–0.20, because the correct diagnosis is often absent from the graph. Adding an "unlisted diagnosis" option brings it to 0.004–0.03 and transfers between test sets.
@@ -34,7 +39,6 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   - **ClinEdit-Faith on the model's own graphs (DiReCT fold 0).** Counted over all 510 counterfactual edits, every model graph follows about a third (v0.1 0.32, untuned 0.30, F18 0.30) against 0.83 for the physician graph. Fine-tuning raises how often the edited finding is in the graph (73% vs 45%), not how faithfully it is used.
   - **Reporting:** TRIPOD-LLM checklist in [docs/TRIPOD_LLM.md](docs/TRIPOD_LLM.md).
 - **Running now (results to follow in §11):**
-  - the held-out SCT-Bench items are not available, so Claim A is replicated on a held-out *model* (Qwen3-8B), under the pre-registration frozen at tag `prereg-claim-a-v1`;
   - a chain-of-thought SFT baseline matched to v0.1's data and training;
   - a ranked free-text differential (F14) and graphs seeded from it (F8);
   - demographic counterfactuals (F15) and staged disclosure (F11).
