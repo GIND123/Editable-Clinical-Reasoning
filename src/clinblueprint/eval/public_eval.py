@@ -171,7 +171,7 @@ def score_case(rec: CaseRecord, raw: Dict[str, Any], kind: str, ro, judge,
     row["n_tied_top"] = int(np.isclose(ddx.scores, ddx.scores.max(), rtol=0, atol=1e-9).sum()) if ddx is not None and len(ddx) else 0
     row["parsed"] = True
     if raw.get("seeds") is not None:  # F8 at inference: which seeds the graph kept, and where the leader came from
-        labels = {normalize_label(split_dx_key(k)[1]) for k in Gc.diagnoses}
+        labels = {normalize_label(d.leaf) for d in Gc.diagnoses.values()}  # node ids are keys; match on the label
         row["seeds"] = raw["seeds"]
         row["seeds_kept"] = sum(normalize_label(s) in labels for s in raw["seeds"])
         row["leader_from_seeds"] = bool(row["preds"]) and normalize_label(row["preds"][0]) in {

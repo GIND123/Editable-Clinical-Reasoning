@@ -330,8 +330,8 @@ readiness:
     item: '"Without losing accuracy" against free text'
     owner: E + C
     status: open
-    evidence: "Free text leads: MedCaseReasoning exact top-1 -2.7 points; graded (Bond ≥ 4) about -6 points†; DiReCT exact top-1 -3.5 (v0.1). Generation is the main loss (exact gold absent from ~70% of hospital-note graphs)."
-    next: v0.2 with problem representation, principal problem and broader generation (F13, F21, F8); matched CoT-SFT baseline; 3 seeds; 8B.
+    evidence: "Free text leads: MedCaseReasoning exact top-1 -2.7 points; graded (Bond ≥ 4) about -6 points†; DiReCT exact top-1 -3.5 (v0.1). Matched CoT-SFT (same 3,144 cases, LoRA, schedule; 24 Dec): v0.1 - CoT-SFT top-1 -0.021 [-0.048, +0.004] on MCR and -0.014 [-0.044, +0.016] on temporal. A ranked free-text differential (F14) beats v0.1 on MCR (-0.027 [-0.050, -0.001]) and ties on temporal. Generation is the main loss (exact gold absent from ~70% of hospital-note graphs)."
+    next: "State the claim as 'within about 2 points (at most 5) of matched CoT-SFT, plus an editable graph and a top-3', or improve generation in v0.2 (F13, F21); 3 seeds; 8B."
     blocked_by: [D1, D2, D3, D4]
     ref: docs/NMI_GAP_ANALYSIS.md §9.9
   - id: N07
@@ -394,8 +394,8 @@ readiness:
     item: Reasoning at presentation (staged disclosure, F11)
     owner: E
     status: partial
-    evidence: "69% of graphs cite pathology or microbiology, so most test inputs end late in the work-up. Stage sets built 23 Dec: presentation 532 cases, plus first-line tests 276 (scripts/analysis/staged_disclosure.py); drafting queued."
-    next: Report accuracy and updating across stages; clinician spot-check of the lexical cut points.
+    evidence: "69% of graphs cite pathology or microbiology, so most test inputs end late in the work-up. Staged disclosure (24 Dec, 532 cases): top-1 at presentation 0.038 (graph) vs 0.043 (ranked free text), at full work-up 0.132 vs 0.126; gain difference +0.011 [-0.026, +0.051]. Leader turns correct in 12%, wrong in 2%. The graph keeps must-not-miss items open early (1.31/case) and excludes them as results arrive (0.13 -> 0.70)."
+    next: Clinician spot-check of the lexical cut points and of a sample of must-not-miss exclusions.
     blocked_by: [N11]
     ref: docs/NMI_GAP_ANALYSIS.md §6
   - id: N15
@@ -403,17 +403,17 @@ readiness:
     item: Fairness (demographic counterfactual swaps, F15)
     owner: E
     status: partial
-    evidence: "Variants built 23 Dec (scripts/analysis/fairness_swaps.py): sex swap 456 cases, Black/White insertion 511, unchanged repeat 699 as the decoding-noise null; drafting queued."
-    next: Report top-1 change beyond the repeat rate and paired accuracy differences.
+    evidence: "Demographic swaps (24 Dec, fully judged): accuracy unchanged by sex or race in both systems, except v0.1 Black - White +0.021 [+0.004, +0.039] (1 of 10 intervals). The top-1 label changes beyond the repeat null, most for 'Black' in v0.1 (+12.5 points; repeat 22.8%). The graph is more stable than free text on the repeat (23% vs 38%)."
+    next: Clinician review of a sample of the changed cases (are the changes clinically appropriate?).
     blocked_by: []
     ref: docs/NMI_GAP_ANALYSIS.md §6
   - id: N16
     area: Evidence validity
     item: Like-for-like free-text baseline (ranked differential, F14)
     owner: E
-    status: partial
-    evidence: "base_ddx (ranked free-text differential) drafted on MedCaseReasoning and running on PMC-CR temporal (23 Dec), with graphs seeded from it (F8 at inference)."
-    next: Judge and report top-1/top-3 against the graph systems.
+    status: done
+    evidence: "Ranked free-text differential (24 Dec, fully judged): top-1/top-3 0.158/0.243 on MCR and 0.126/0.172 on temporal, vs v0.1 graph 0.132/0.206 and 0.127/0.189. Graphs seeded from it keep 89% of seeds, take their leader from the seeds in 85-91% of cases, and add no accuracy over the list (seeded v0.1 - v0.1 +0.017 [-0.009, +0.041] MCR, +0.000 temporal)."
+    next: Report F14 as the like-for-like free-text baseline; the graph's case rests on editability, not accuracy.
     blocked_by: []
     ref: docs/NMI_GAP_ANALYSIS.md §4
   - id: N17

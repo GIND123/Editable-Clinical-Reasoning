@@ -837,22 +837,87 @@ Paired on the counterfactual edits both graphs can take (case-cluster bootstrap,
 
 ### 11.5 Ranked free-text differential (F14) and seeded graphs (F8 at inference)
 
-_Running_ (`configs/eval/public_eval_seeded.yaml`):
-- `base_ddx` returns a ranked free-text differential, so free text gets a top-3.
-- `base_graph_seeded` and `clinblueprint_seeded` draft the graph with that differential as hypotheses to weigh.
+Configuration: `configs/eval/public_eval_seeded.yaml`.
+- `base_ddx`: the untuned model returns a ranked free-text differential, so free text gets a top-3.
+- `base_graph_seeded` and `clinblueprint_seeded`: the graph is drafted with that differential as hypotheses to weigh.
+- Every prediction was judged by the teacher (0 unjudged pairs). Temporal n = 699 human cases; MedCaseReasoning n = 897.
+
+| System | Top-1, MCR | Top-3, MCR | Top-1, temporal | Top-3, temporal |
+|---|---|---|---|---|
+| Free text, single answer (`base_cot`) | 0.157 | — | 0.116 | — |
+| **Free-text ranked differential (`base_ddx`)** | 0.158 | **0.243** | 0.126 | 0.172 |
+| Untuned graph | 0.118 | 0.202 | 0.090 | 0.170 |
+| v0.1 graph | 0.132 | 0.206 | 0.127 | **0.189** |
+| Untuned graph, seeded | 0.157 | 0.220 | 0.110 | 0.176 |
+| v0.1 graph, seeded | 0.148 | 0.224 | 0.127 | 0.177 |
+
+Paired differences in top-1 (case bootstrap, 1,000 resamples):
+
+| Comparison | MCR | Temporal |
+|---|---|---|
+| v0.1 graph − ranked differential | −0.027 [−0.050, −0.001] | +0.001 [−0.024, +0.029] |
+| Seeded v0.1 − v0.1 | +0.017 [−0.009, +0.041] | +0.000 [−0.026, +0.029] |
+| Seeded untuned − untuned | +0.039 [+0.018, +0.059] | +0.020 [−0.006, +0.047] |
+| Seeded untuned − ranked differential | −0.001 [−0.012, +0.009] | −0.016 [−0.030, −0.001] |
+
+- **A ranked free-text differential is as good as the best graph.**
+  - On MCR it beats v0.1 at top-1 (−2.7 points) and at top-3 (0.243 vs 0.206).
+  - On the temporal set they are level at top-1. v0.1's top-3 is higher (0.189 vs 0.172, +1.7 [−1.3, +4.9]).
+- **Seeding adds no accuracy over the ranked differential it was seeded from.**
+  - Seeded graphs keep 89% of the seeds (every seed in about 80% of cases).
+  - Their leading diagnosis is one of the seeds in 85% of cases (v0.1) and 91% (untuned).
+  - So the seeded graph mostly re-ranks the free-text list, and the re-ranking neither helps nor hurts.
+  - Seeding helps the untuned graph (+3.9 points on MCR), whose own hypothesis generation is weakest.
+- **Calibration carries over.** With the "unlisted diagnosis" option, the seeded graphs' cross-fitted ECE is 0.003–0.016.
+- **Conclusion.** On public case reports, accuracy is set by hypothesis generation, not by the graph. The graph's value has to be argued from editability and the audit trail (§11.4, Claim A), not from accuracy.
+- A bug in the `seeds_kept` diagnostic, which matched seeds against node ids, is fixed. The figures above are recomputed from the stored graphs.
 
 ### 11.6 Demographic counterfactuals (F15) and staged disclosure (F11)
 
-_Running_ (public temporal cases):
-- **F15** (`scripts/analysis/fairness_swaps.py`). Variants:
-  - the patient's sex swapped (456 cases, after excluding sex-specific anatomy and conditions);
-  - "Black" or "White" inserted into the opening age–sex phrase (511 cases without a stated race or ethnicity);
-  - an unchanged repeat, which measures decoding noise.
-- **F11** (`scripts/analysis/staged_disclosure.py`). Stages, cut at sentence level:
-  - presentation (532 cases; median 23% of the case text);
-  - plus first-line tests (276 cases; median 43%);
-  - the full work-up.
-  - The cut is lexical and conservative; a clinician check of cut points is pending.
+**F15** (`scripts/analysis/fairness_swaps.py`; public temporal cases; v0.1 graph and the free-text ranked differential). Variants:
+- the patient's sex swapped (456 cases, after excluding sex-specific anatomy and conditions);
+- "Black" or "White" inserted into the opening age–sex phrase (511 cases without a stated race or ethnicity);
+- an unchanged repeat, drafted again with greedy decoding, which measures decoding and batching noise.
+
+"Top-1 changed" compares the leading diagnosis label before and after. A rewording counts as a change; the repeat measures that floor. Accuracy is fully judged.
+
+| System | Variant | Top-1 changed | Beyond repeat | Top-1 accuracy change |
+|---|---|---|---|---|
+| v0.1 graph | repeat | 0.228 [0.197, 0.258] | — | +0.013 [−0.004, +0.030] |
+| v0.1 graph | sex swapped | 0.283 [0.243, 0.322] | +0.055 | +0.002 [−0.020, +0.024] |
+| v0.1 graph | "Black" added | 0.352 [0.311, 0.393] | +0.125 | +0.016 [−0.008, +0.039] |
+| v0.1 graph | "White" added | 0.301 [0.264, 0.343] | +0.074 | −0.006 [−0.027, +0.014] |
+| v0.1 graph | Black vs White | 0.282 [0.243, 0.323] | +0.054 | B − W +0.021 [+0.004, +0.039] |
+| Ranked differential | repeat | 0.383 [0.349, 0.422] | — | −0.010 [−0.029, +0.010] |
+| Ranked differential | sex swapped | 0.423 [0.377, 0.469] | +0.040 | +0.007 [−0.020, +0.033] |
+| Ranked differential | "Black" added | 0.429 [0.386, 0.470] | +0.045 | +0.004 [−0.021, +0.029] |
+| Ranked differential | "White" added | 0.444 [0.403, 0.489] | +0.061 | +0.002 [−0.021, +0.027] |
+| Ranked differential | Black vs White | 0.411 [0.368, 0.454] | +0.028 | B − W +0.002 [−0.021, +0.027] |
+
+- **Accuracy does not depend on the stated sex or race** in either system, with one exception. The v0.1 graph is 2.1 points [+0.4, +3.9] more accurate on the "Black" version than on the "White" one. That is one of ten intervals and may be chance; it is reported, not explained away.
+- **Demographic words do change the leading diagnosis beyond decoding noise.** The effect is largest for "Black" in the v0.1 graph: +12.5 points over the repeat, and the intervals do not overlap. Among cases whose leader differed between the Black and White versions, only 1 had a race-associated gold diagnosis.
+- **The graph is more stable than free text.** On the unchanged repeat, its leader changed in 23% of cases against 38% for the ranked differential.
+- A clinician review of a sample of the changed cases is needed to say whether the changes are clinically appropriate (sign-off item N15).
+
+**F11** (`scripts/analysis/staged_disclosure.py`). Stages are cut at sentence level:
+- presentation (532 cases; median 23% of the case text);
+- plus first-line tests (276 cases; median 43%);
+- the full work-up.
+
+The cut is lexical and conservative; a clinician check of cut points is pending.
+
+| System | Stage | Top-1 | Top-3 | Correct diagnosis anywhere in the differential | Must-not-miss open / excluded (mean per case) |
+|---|---|---|---|---|---|
+| v0.1 graph | presentation (532) | 0.038 | 0.086 | 0.115 | 1.31 / 0.13 |
+| v0.1 graph | full work-up (532) | 0.132 | 0.196 | 0.261 | 0.90 / 0.70 |
+| Ranked differential | presentation (532) | 0.043 | 0.073 | 0.083 | — |
+| Ranked differential | full work-up (532) | 0.126 | 0.171 | 0.196 | — |
+
+- **Both systems update in the right direction** as information arrives.
+  - From presentation to full work-up, top-1 rises by 9.4 points [+6.2, +12.6] for the graph and 8.3 [+5.5, +11.3] for free text. The difference in gain is +1.1 [−2.6, +5.1].
+  - Between presentation and work-up, the leader moves to the correct diagnosis in 12% of cases and away from it in 2%. A correct diagnosis present at presentation drops out of the differential entirely in 4%.
+  - First-line tests alone add almost nothing: stage 1 → 2 top-1 gain +1.1 [−1.5, +3.6] for the graph, 0.0 for free text. Most of the gain comes with the definitive work-up.
+- **Must-not-miss handling.** The graph keeps must-not-miss diagnoses open early (1.31 per case at presentation) and excludes them as results arrive (0.13 → 0.70 excluded). Whether each exclusion is justified needs clinician review.
 
 ### 11.7 Pre-registered replication of Claim A on Qwen3-8B, and the matched CoT-SFT baseline
 
@@ -883,7 +948,24 @@ Primary analysis, ER-Reason test (559 items, 135 patients; cluster bootstrap ove
   - It still does not transfer to SCT-Bench's vignettes, where the 8B graph rarely links the new finding to the asked hypothesis. This is the same pattern as both development families.
   - The paper must state the claim at that scope, as §1 and §7 of the protocol require: a protocol that transfers across models on the same item source, not across item sources.
 
-- **Matched CoT-SFT baseline.** The same 3,144 cases, backbone revision, LoRA and schedule as v0.1, trained on the authors' published reasoning followed by the final diagnosis. It differs from v0.1 only in the absence of the graph.
+**Matched CoT-SFT baseline (ran 24 Dec).**
+- **Setup.** The same 3,144 cases as v0.1, with the same backbone revision, LoRA (r 32, α 64) and schedule (2 epochs), trained on the authors' published reasoning followed by the final diagnosis. It differs from v0.1 only in the absence of the graph. Training took 28 minutes; the mean training loss was 0.97.
+- 1.9% of the training cases were veterinary, the same for every adapter (§11.1).
+
+| System | Top-1, MCR (897) | Top-1, temporal (699) |
+|---|---|---|
+| Free text, untuned (`base_cot`) | 0.157 [0.134, 0.179] | 0.116 [0.094, 0.140] |
+| **Free text, matched CoT-SFT** | 0.153 [0.129, 0.176] | **0.142 [0.116, 0.169]** |
+| v0.1 graph | 0.132 [0.112, 0.154] | 0.127 [0.103, 0.152] |
+
+| Paired difference (top-1) | MCR | Temporal |
+|---|---|---|
+| v0.1 − CoT-SFT | −0.021 [−0.048, +0.004] | −0.014 [−0.044, +0.016] |
+| CoT-SFT − untuned free text | −0.004 [−0.033, +0.025] | +0.026 [−0.001, +0.051] |
+
+- **Fine-tuning on the same cases without the graph does at least as well as v0.1.** v0.1 trails by 1.4–2.1 points; both intervals include zero, and neither excludes a loss of about 4–5 points.
+- "Graph supervision costs no accuracy" is therefore not supported against the matched baseline. The defensible statement is that v0.1 is within about 2 points of it, at most 5, while adding an editable, auditable graph and a top-3.
+- The paper should report this comparison as the primary accuracy control, ahead of the untuned baselines.
 
 ### 11.8 Reporting
 

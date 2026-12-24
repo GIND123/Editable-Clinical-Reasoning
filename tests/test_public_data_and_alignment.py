@@ -267,3 +267,17 @@ def test_time_critical_classes_abbreviations_and_namesakes():
            "preds": ["infective endocarditis"]}
     tc = analyse([row], lambda a, b: a == b)["time_critical"]
     assert tc["n"] == 1 and tc["class_named_rate"] == 1.0 and tc["silent_misses_class"] == 0 and tc["silent_misses"] == 1
+
+
+def test_seeded_scoring_counts_kept_seeds_by_label():
+    """F8 diagnostics: seeds are matched to diagnosis labels (node ids are keys like 'D1'), regression for 24 Dec."""
+    import json
+
+    from clinblueprint.eval.public_eval import score_case
+    from clinblueprint.schema.serialize import graph_to_json_dict
+
+    rec = CaseRecord(case_id="c1", dataset="pmc_cr", note=NOTE, final_dx="open::Pneumonia")
+    raw = {"text": json.dumps(graph_to_json_dict(_graph())), "seeds": ["pneumonia", "Sarcoidosis"]}
+    row = score_case(rec, raw, "graph", HardReadout(None), lambda a, b: a.lower() == b.lower())
+    assert row["seeds_kept"] == 1
+    assert row["leader_from_seeds"] is True

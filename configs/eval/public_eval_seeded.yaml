@@ -37,7 +37,7 @@ systems:
 judge:
   server: {endpoint: "http://127.0.0.1:8011/v1", model: teacher, temperature: 0.0, max_tokens: 20,
            enable_thinking: false, concurrency: 64}
-paired_references: [base_cot, base_ddx, base_graph]
+paired_references: [base_cot, base_ddx, base_graph, clinblueprint]
 mnm_exclusion_min_strength: 0.9
 leak_verdicts:
   - data/interim/leak/medcasereasoning_test.leak.jsonl

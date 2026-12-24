@@ -38,11 +38,17 @@ Target venue: *Nature Machine Intelligence* (Article). If you are the clinician 
   - **Readout options (F3, F6)** change accuracy by under 1 point: the readout is not the bottleneck.
   - **ClinEdit-Faith on the model's own graphs (DiReCT fold 0).** Counted over all 510 counterfactual edits, every model graph follows about a third (v0.1 0.32, untuned 0.30, F18 0.30) against 0.83 for the physician graph. Fine-tuning raises how often the edited finding is in the graph (73% vs 45%), not how faithfully it is used.
   - **Reporting:** TRIPOD-LLM checklist in [docs/TRIPOD_LLM.md](docs/TRIPOD_LLM.md).
-- **Running now (results to follow in §11):**
-  - a chain-of-thought SFT baseline matched to v0.1's data and training;
-  - a ranked free-text differential (F14) and graphs seeded from it (F8);
-  - demographic counterfactuals (F15) and staged disclosure (F11).
-- **Next:** clinician sign-offs in the local sign-off app (§10 of the gap analysis), and a second clinician rater for κ.
+- **Accuracy controls (24 December; every prediction judged).**
+  - **Matched chain-of-thought SFT.** Trained on the same 3,144 cases, LoRA and schedule as v0.1, without the graph. It is at least as accurate: v0.1 − CoT-SFT top-1 is −2.1 points [−4.8, +0.4] on MedCaseReasoning and −1.4 [−4.4, +1.6] on the temporal set. "Without losing accuracy" holds only as "within about 2 points, at most 5".
+  - **Ranked free-text differential (F14).** Top-1/top-3 0.158/0.243 on MedCaseReasoning and 0.126/0.172 on the temporal set, against 0.132/0.206 and 0.127/0.189 for the v0.1 graph.
+  - **Graphs seeded from that differential (F8)** mostly re-rank it: 85–91% of their leaders are seeds, and they add no accuracy. Accuracy is set by hypothesis generation; the graph's case rests on editability and the audit trail.
+- **Robustness (24 December).**
+  - **Demographics (F15).** Swapping sex or adding "Black"/"White" leaves accuracy unchanged in both systems, except one interval of ten: v0.1 is +2.1 points [+0.4, +3.9] on the "Black" version. The leading diagnosis does change beyond decoding noise, most for "Black" in v0.1 (+12.5 points). The graph is more stable than free text on an unchanged repeat (23% vs 38% changed).
+  - **Staged disclosure (F11).** Both systems roughly triple top-1 from presentation to full work-up, with similar gains (+1.1 points [−2.6, +5.1]). The graph keeps must-not-miss diagnoses open early and excludes them as results arrive.
+- **Next:**
+  - clinician sign-offs in the local sign-off app (§10 of the gap analysis): the δ margin (PR1), F11 cut points, a sample of F15 changes and must-not-miss exclusions;
+  - a second clinician rater for κ;
+  - v0.2 without the veterinary cases, aimed at hypothesis generation.
 - Details are in [NMI_GAP_ANALYSIS.md §11](docs/NMI_GAP_ANALYSIS.md#11-progress-23-december-2026-data-validity-calibration-readout-options-and-the-pre-registered-replication) (§9 for 14 December, §10 for the 20 December sign-off app, §9.7–9.8 for 15 December, §8 for 9 December), data state in [DATA_AUDIT.md](docs/DATA_AUDIT.md), and component status in [§17](#17-implementation-and-test-status).
 
 ---
